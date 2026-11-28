@@ -4,7 +4,8 @@ using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.AcompanhamentoOrdemServico;
 using Oficina.Application.DTOs;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 
 namespace Oficina.Api.Tests.Controllers
 {

@@ -1,5 +1,5 @@
 using Oficina.Application.DTOs;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 
 namespace Oficina.Application.Interfaces.Resources;
 

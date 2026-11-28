@@ -1,5 +1,5 @@
 using Oficina.Api.DTO.Cliente;
-using Oficina.Application.UseCases.Clientes;
+using Oficina.Application.UseCases.Clientes.Dtos;
 
 namespace Oficina.Api.Presenters;
 

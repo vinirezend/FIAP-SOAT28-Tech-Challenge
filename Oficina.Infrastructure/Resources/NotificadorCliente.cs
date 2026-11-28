@@ -2,7 +2,7 @@ using Oficina.Application.DTOs;
 using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.Interfaces.Services;
 using Oficina.Application.Templates;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 
 namespace Oficina.Infrastructure.Resources;
 

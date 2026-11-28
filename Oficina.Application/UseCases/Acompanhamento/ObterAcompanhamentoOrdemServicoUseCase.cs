@@ -1,10 +1,7 @@
-namespace Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 
-public interface IObterAcompanhamentoOrdemServicoUseCase
-{
-    /// <returns>O andamento da OS, ou <c>null</c> se a OS não existir.</returns>
-    Task<AcompanhamentoOrdemServicoOutput?> ExecutarAsync(int idOs, CancellationToken cancellationToken = default);
-}
+namespace Oficina.Application.UseCases.Acompanhamento;
 
 /// <summary>
 /// Consulta o andamento da OS (pela oficina ou pelo cliente, via link assinado).

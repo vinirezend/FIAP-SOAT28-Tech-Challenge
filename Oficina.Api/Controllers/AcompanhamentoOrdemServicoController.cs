@@ -7,7 +7,7 @@ using Oficina.Api.Filters;
 using Oficina.Api.Presenters;
 using Oficina.Application.DTOs;
 using Oficina.Application.Templates;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 
 namespace Oficina.Api.Controllers;
 

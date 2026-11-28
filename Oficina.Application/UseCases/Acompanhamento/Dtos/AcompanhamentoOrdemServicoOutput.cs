@@ -1,4 +1,4 @@
-namespace Oficina.Application.UseCases.Acompanhamento;
+namespace Oficina.Application.UseCases.Acompanhamento.Dtos;
 
 /// <summary>
 /// Andamento da OS como o cliente vê: status atual e etapas do fluxo.
@@ -19,24 +19,4 @@ public sealed record AcompanhamentoOrdemServicoOutput
     public DateTime? DataFim { get; init; }
     public decimal ValorTotal { get; init; }
     public IReadOnlyList<AcompanhamentoOrdemServicoEtapaOutput> Etapas { get; init; } = [];
-}
-
-public sealed record AcompanhamentoOrdemServicoEtapaOutput
-{
-    public int IdStatus { get; init; }
-    public string Nome { get; init; } = string.Empty;
-    public SituacaoEtapa Situacao { get; init; }
-
-    /// <summary>Última vez que a OS entrou nesta etapa (UTC); null se não passou por ela.</summary>
-    public DateTime? Data { get; init; }
-}
-
-public enum SituacaoEtapa
-{
-    Pendente,
-    Atual,
-    Concluida,
-
-    /// <summary>Etapa pulada no fluxo (ex.: Em execução quando o orçamento é recusado).</summary>
-    NaoRealizada
 }

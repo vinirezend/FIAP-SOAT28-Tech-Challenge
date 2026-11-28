@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Oficina.Api.DTO.Cliente;
 using Oficina.Api.Presenters;
-using Oficina.Application.UseCases.Clientes;
+using Oficina.Application.UseCases.Clientes.Dtos;
+using Oficina.Application.UseCases.Clientes.Interfaces;
 
 namespace Oficina.Api.Controllers;
 

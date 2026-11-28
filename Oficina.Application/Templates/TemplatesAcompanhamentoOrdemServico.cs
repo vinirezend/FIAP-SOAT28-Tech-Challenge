@@ -1,5 +1,5 @@
 using Oficina.Application.Common;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Domain.Enum;
 
 namespace Oficina.Application.Templates;

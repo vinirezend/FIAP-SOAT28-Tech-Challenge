@@ -1,13 +1,8 @@
 using Oficina.Application.DTOs;
 using Oficina.Application.Interfaces.Resources;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 
 namespace Oficina.Application.UseCases.Acompanhamento;
-
-public interface IEnviarAcompanhamentoOrdemServicoUseCase
-{
-    /// <returns>O link enviado ao cliente, ou <c>null</c> se a OS não existir.</returns>
-    Task<LinkAssinadoDTO?> ExecutarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken = default);
-}
 
 /// <summary>
 /// Envia ao cliente, por e-mail, um link assinado para acompanhar a OS sem login.

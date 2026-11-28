@@ -1,6 +1,6 @@
 using Oficina.Domain.Entities;
 
-namespace Oficina.Application.UseCases.Clientes;
+namespace Oficina.Application.UseCases.Clientes.Dtos;
 
 /// <summary>
 /// Dados de saída dos casos de uso de cliente. Não expõe a entidade nem os value objects para fora da Application.

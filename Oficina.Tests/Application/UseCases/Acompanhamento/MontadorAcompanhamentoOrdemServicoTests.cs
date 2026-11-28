@@ -1,6 +1,7 @@
 using Moq;
 using Oficina.Application.Templates;
 using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Domain.Entities;
 using Oficina.Domain.Enum;
 using Oficina.Domain.Interfaces.Repositories;

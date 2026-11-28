@@ -3,7 +3,8 @@ using Microsoft.AspNetCore.Mvc.Routing;
 using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.Cliente;
-using Oficina.Application.UseCases.Clientes;
+using Oficina.Application.UseCases.Clientes.Dtos;
+using Oficina.Application.UseCases.Clientes.Interfaces;
 
 namespace Oficina.Api.Tests.Controllers
 {

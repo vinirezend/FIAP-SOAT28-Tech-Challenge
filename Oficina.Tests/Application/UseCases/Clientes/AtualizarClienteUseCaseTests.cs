@@ -1,5 +1,6 @@
 using Moq;
 using Oficina.Application.UseCases.Clientes;
+using Oficina.Application.UseCases.Clientes.Dtos;
 using Oficina.Domain.Entities;
 using Oficina.Domain.Interfaces.Repositories;
 using static Oficina.Application.Tests.UseCases.Clientes.ClienteTestData;

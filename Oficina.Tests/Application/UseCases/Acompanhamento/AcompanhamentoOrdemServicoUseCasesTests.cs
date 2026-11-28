@@ -2,6 +2,8 @@ using Moq;
 using Oficina.Application.DTOs;
 using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 
 namespace Oficina.Tests.Application.UseCases.Acompanhamento;
 

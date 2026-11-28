@@ -1,4 +1,4 @@
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Application.Templates;
 using Oficina.Domain.Enum;
 

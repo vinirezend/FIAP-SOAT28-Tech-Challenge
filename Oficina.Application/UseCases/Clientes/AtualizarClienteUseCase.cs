@@ -1,15 +1,9 @@
+using Oficina.Application.UseCases.Clientes.Dtos;
+using Oficina.Application.UseCases.Clientes.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Domain.ValueObjects;
 
 namespace Oficina.Application.UseCases.Clientes;
-
-public sealed record AtualizarClienteInput(int IdCliente, string Nome, string Email, string Telefone);
-
-public interface IAtualizarClienteUseCase
-{
-    /// <returns>O cliente atualizado, ou <c>null</c> se ele não existir.</returns>
-    Task<ClienteOutput?> ExecutarAsync(AtualizarClienteInput input, CancellationToken cancellationToken = default);
-}
 
 /// <summary>
 /// Atualiza nome, e-mail e telefone de um cliente. O documento não pode ser alterado.

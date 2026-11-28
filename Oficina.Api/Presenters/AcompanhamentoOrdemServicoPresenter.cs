@@ -1,5 +1,5 @@
 using Oficina.Api.DTO.AcompanhamentoOrdemServico;
-using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 
 namespace Oficina.Api.Presenters;
 

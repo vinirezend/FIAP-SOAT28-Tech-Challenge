@@ -1,12 +1,7 @@
+using Oficina.Application.UseCases.Clientes.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 
 namespace Oficina.Application.UseCases.Clientes;
-
-public interface IRemoverClienteUseCase
-{
-    /// <returns><c>true</c> se o cliente foi removido; <c>false</c> se ele não existir.</returns>
-    Task<bool> ExecutarAsync(int idCliente, CancellationToken cancellationToken = default);
-}
 
 /// <summary>
 /// Remove um cliente. A verificação de existência fica aqui, e não mais no controller.
