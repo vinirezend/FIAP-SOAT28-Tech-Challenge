@@ -1,5 +1,5 @@
 using Oficina.Application.Common;
-using Oficina.Application.DTOs;
+using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Domain.Enum;
 
 namespace Oficina.Application.Templates;
@@ -36,7 +36,7 @@ public static class TemplatesAcompanhamentoOrdemServico
         _ => string.Empty
     };
 
-    public static string GerarPagina(AcompanhamentoOrdemServicoDTO acompanhamento)
+    public static string GerarPagina(AcompanhamentoOrdemServicoOutput acompanhamento)
     {
         // O valor só é fechado ao entrar em Aguardando aprovação
         var valor = acompanhamento.IdStatus >= (int)StatusOs.AguardandoAprovacao
@@ -65,7 +65,7 @@ public static class TemplatesAcompanhamentoOrdemServico
         TemplateHtml.RenderizarPagina(TituloPagina, NomesTemplate.Comum.Mensagem,
             new Dictionary<string, string> { ["titulo"] = titulo, ["mensagem"] = mensagem });
 
-    private static string GerarEtapa(AcompanhamentoOrdemServicoEtapaDTO etapa)
+    private static string GerarEtapa(AcompanhamentoOrdemServicoEtapaOutput etapa)
     {
         var data = etapa.Data is { } dataEtapa
             ? HorarioBrasilia.ConverterDeUtc(dataEtapa).ToString("dd/MM/yyyy HH:mm")

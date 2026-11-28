@@ -1,54 +1,33 @@
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
 using Oficina.Application.Templates;
 using Oficina.Domain.Entities;
 using Oficina.Domain.Enum;
 using Oficina.Domain.Interfaces.Repositories;
 
-namespace Oficina.Application.Implementations.Services;
+namespace Oficina.Application.UseCases.Acompanhamento;
 
-public class AcompanhamentoOrdemServicoService(
+/// <summary>
+/// Monta o andamento da OS a partir da OS, do veículo, do cliente e do histórico de status.
+/// Não é um caso de uso (nenhum ator o aciona): é o código compartilhado pelos casos de uso
+/// de consultar e de enviar o acompanhamento, para que um não precise chamar o outro.
+/// </summary>
+public interface IMontadorAcompanhamentoOrdemServico
+{
+    /// <returns>O andamento da OS, ou <c>null</c> se a OS não existir.</returns>
+    /// <exception cref="InvalidOperationException">O veículo da OS ou o cliente do veículo não foi encontrado.</exception>
+    Task<AcompanhamentoOrdemServicoOutput?> MontarAsync(int idOs, CancellationToken cancellationToken = default);
+}
+
+public sealed class MontadorAcompanhamentoOrdemServico(
     IOrdemServicoRepository ordemServicoRepository,
     IVeiculoRepository veiculoRepository,
-    IClienteRepository clienteRepository,
-    IEnvioLinkAssinadoService envioLinkAssinadoService) : IAcompanhamentoOrdemServicoService
+    IClienteRepository clienteRepository) : IMontadorAcompanhamentoOrdemServico
 {
-    public static string CaminhoCliente(int idOs) => $"/api/acompanhamento-ordem-servico/{idOs}/cliente";
-
-    public async Task<AcompanhamentoOrdemServicoDTO?> ObterAsync(int idOs, CancellationToken cancellationToken = default)
+    public async Task<AcompanhamentoOrdemServicoOutput?> MontarAsync(int idOs, CancellationToken cancellationToken = default)
     {
         var ordemServico = await ordemServicoRepository.ObterPorIdAsync(idOs, cancellationToken);
-        return ordemServico is null ? null : await MontarAcompanhamentoOrdemServicoAsync(ordemServico, cancellationToken);
-    }
+        if (ordemServico is null)
+            return null;
 
-    public async Task<LinkAssinadoDTO?> EnviarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken)
-    {
-        var ordemServico = await ordemServicoRepository.ObterPorIdAsync(idOs, cancellationToken);
-        if (ordemServico is null) return null;
-
-        var acompanhamento = await MontarAcompanhamentoOrdemServicoAsync(ordemServico, cancellationToken);
-        if (string.IsNullOrWhiteSpace(acompanhamento.ClienteEmail))
-            throw new InvalidOperationException("Cliente não possui e-mail cadastrado.");
-
-        return await envioLinkAssinadoService.EnviarAsync(new EnvioLinkAssinadoDTO
-        {
-            Caminho = CaminhoCliente(idOs),
-            EmailDestinatario = acompanhamento.ClienteEmail,
-            Assunto = TemplatesEmail.AcompanhamentoOrdemServicoAssunto,
-            Template = NomesTemplate.AcompanhamentoOrdemServico.Email,
-            Parametros = new Dictionary<string, string>
-            {
-                ["nome"] = acompanhamento.ClienteNome,
-                ["idOs"] = acompanhamento.IdOs.ToString(),
-                ["veiculo"] = $"{acompanhamento.Marca} {acompanhamento.Modelo} ({acompanhamento.Placa})",
-                ["status"] = acompanhamento.Status ?? "Sem status"
-            },
-            MinutosValidade = minutosValidade
-        }, cancellationToken);
-    }
-
-    private async Task<AcompanhamentoOrdemServicoDTO> MontarAcompanhamentoOrdemServicoAsync(OrdemServico ordemServico, CancellationToken cancellationToken)
-    {
         var veiculo = await veiculoRepository.ObterPorIdAsync(ordemServico.IdVeiculo, cancellationToken)
             ?? throw new InvalidOperationException("Veículo da OS não encontrado.");
         var cliente = await clienteRepository.ObterPorIdAsync(veiculo.IdCliente, cancellationToken)
@@ -57,7 +36,7 @@ public class AcompanhamentoOrdemServicoService(
         var historico = await ordemServicoRepository.ObterHistoricoStatusAsync(ordemServico.IdOs, cancellationToken);
         var etapas = MontarEtapas(ordemServico.Status, historico);
 
-        return new AcompanhamentoOrdemServicoDTO
+        return new AcompanhamentoOrdemServicoOutput
         {
             IdOs = ordemServico.IdOs,
             IdStatus = (int?)ordemServico.Status,
@@ -80,11 +59,11 @@ public class AcompanhamentoOrdemServicoService(
     /// Uma etapa por status do fluxo. Etapa anterior ao status atual sem registro no
     /// histórico foi pulada (ex.: Em execução quando o orçamento é recusado).
     /// </summary>
-    private static List<AcompanhamentoOrdemServicoEtapaDTO> MontarEtapas(StatusOs? statusAtual, IReadOnlyList<OrdemServicoStatus> historico) =>
+    private static List<AcompanhamentoOrdemServicoEtapaOutput> MontarEtapas(StatusOs? statusAtual, IReadOnlyList<OrdemServicoStatus> historico) =>
         [.. Enum.GetValues<StatusOs>().Select(status =>
         {
             var data = historico.LastOrDefault(h => h.Status == status)?.DataInclusao;
-        
+
             SituacaoEtapa situacao;
             if (status == statusAtual)
                 situacao = SituacaoEtapa.Atual;
@@ -92,8 +71,8 @@ public class AcompanhamentoOrdemServicoService(
                 situacao = SituacaoEtapa.Pendente;
             else
                 situacao = data is null ? SituacaoEtapa.NaoRealizada : SituacaoEtapa.Concluida;
-        
-            return new AcompanhamentoOrdemServicoEtapaDTO
+
+            return new AcompanhamentoOrdemServicoEtapaOutput
             {
                 IdStatus = (int)status,
                 Nome = TemplatesAcompanhamentoOrdemServico.NomeStatus(status),
@@ -102,7 +81,7 @@ public class AcompanhamentoOrdemServicoService(
             };
         })];
 
-    private static string? DescreverStatus(StatusOs? statusAtual, List<AcompanhamentoOrdemServicoEtapaDTO> etapas)
+    private static string? DescreverStatus(StatusOs? statusAtual, List<AcompanhamentoOrdemServicoEtapaOutput> etapas)
     {
         if (statusAtual is null) return null;
 

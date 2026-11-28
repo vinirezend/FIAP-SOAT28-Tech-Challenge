@@ -1,6 +1,7 @@
 using Oficina.Application.Implementations.Services;
 using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.UseCases.Clientes;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
@@ -27,7 +28,10 @@ public static class DependencyInjectionExtensions
         .AddScoped<IObterClientePorIdUseCase, ObterClientePorIdUseCase>()
         .AddScoped<IObterClientePorDocumentoUseCase, ObterClientePorDocumentoUseCase>()
         .AddScoped<IListarClientesUseCase, ListarClientesUseCase>()
-        .AddScoped<IRemoverClienteUseCase, RemoverClienteUseCase>();
+        .AddScoped<IRemoverClienteUseCase, RemoverClienteUseCase>()
+        .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
+        .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
+        .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
         .AddScoped<IVeiculoService, VeiculoService>()
@@ -37,7 +41,6 @@ public static class DependencyInjectionExtensions
         .AddScoped<IStatusService, StatusService>()
         .AddScoped<IOrdemServicoService, OrdemServicoService>()
         .AddScoped<IOrcamentoService, OrcamentoService>()
-        .AddScoped<IAcompanhamentoOrdemServicoService, AcompanhamentoOrdemServicoService>()
         .AddScoped<IEnvioLinkAssinadoService, EnvioLinkAssinadoService>();
 
     public static IServiceCollection AddResources(this IServiceCollection services)
@@ -59,6 +62,7 @@ public static class DependencyInjectionExtensions
             .AddScoped<ICurrentUser, CurrentUserService>()
             .AddScoped<IUnitOfWork, UnitOfWork>()
             .AddScoped<IEmailSender, EmailSender>()
+            .AddScoped<INotificadorCliente, NotificadorCliente>()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ILinkAssinadoGenerator, LinkAssinadoGenerator>();
     }

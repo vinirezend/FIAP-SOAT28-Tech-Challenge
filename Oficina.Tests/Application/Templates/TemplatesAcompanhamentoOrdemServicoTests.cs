@@ -1,4 +1,4 @@
-using Oficina.Application.DTOs;
+using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.Templates;
 using Oficina.Domain.Enum;
 
@@ -6,7 +6,7 @@ namespace Oficina.Tests.Application.Templates;
 
 public class TemplatesAcompanhamentoOrdemServicoTests
 {
-    private static AcompanhamentoOrdemServicoDTO Acompanhamento(StatusOs status, string modelo = "Gol") => new()
+    private static AcompanhamentoOrdemServicoOutput Acompanhamento(StatusOs status, string modelo = "Gol") => new()
     {
         IdOs = 1,
         IdStatus = (int)status,

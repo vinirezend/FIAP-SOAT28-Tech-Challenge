@@ -4,24 +4,25 @@ using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.AcompanhamentoOrdemServico;
 using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Acompanhamento;
 
 namespace Oficina.Api.Tests.Controllers
 {
     public class AcompanhamentoOrdemServicoControllerTests
     {
-        private readonly Mock<IAcompanhamentoOrdemServicoService> _serviceMock = new();
+        private readonly Mock<IObterAcompanhamentoOrdemServicoUseCase> _obterMock = new();
+        private readonly Mock<IEnviarAcompanhamentoOrdemServicoUseCase> _enviarMock = new();
         private readonly AcompanhamentoOrdemServicoController _sut;
         private readonly CancellationToken _ct = new CancellationTokenSource().Token;
 
         public AcompanhamentoOrdemServicoControllerTests()
         {
-            _sut = new AcompanhamentoOrdemServicoController(_serviceMock.Object);
+            _sut = new AcompanhamentoOrdemServicoController(_obterMock.Object, _enviarMock.Object);
         }
 
         #region Helpers
 
-        private static AcompanhamentoOrdemServicoDTO CriarDto() => new()
+        private static AcompanhamentoOrdemServicoOutput CriarDto() => new()
         {
             IdOs = 10,
             IdStatus = 2,
@@ -33,7 +34,7 @@ namespace Oficina.Api.Tests.Controllers
             Modelo = "Gol",
             Ano = 2020,
             ValorTotal = 148m,
-            Etapas = new List<AcompanhamentoOrdemServicoEtapaDTO>
+            Etapas = new List<AcompanhamentoOrdemServicoEtapaOutput>
         {
             new() { IdStatus = 1, Nome = "Recebida" },
             new() { IdStatus = 2, Nome = "Em execução" }
@@ -48,7 +49,7 @@ namespace Oficina.Api.Tests.Controllers
         public async Task ObterAsync_Existente_DeveRetornarOkMapeado()
         {
             var dto = CriarDto();
-            _serviceMock.Setup(s => s.ObterAsync(10, _ct)).ReturnsAsync(dto);
+            _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ReturnsAsync(dto);
 
             var result = await _sut.ObterAsync(10, _ct);
 
@@ -82,11 +83,11 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task ObterAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoDTO?)null);
+            _obterMock.Setup(s => s.ExecutarAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoOutput?)null);
 
             var result = await _sut.ObterAsync(99, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -97,7 +98,7 @@ namespace Oficina.Api.Tests.Controllers
         public async Task EnviarAsync_Existente_DeveRetornarOkComLink()
         {
             var link = new LinkAssinadoDTO();
-            _serviceMock.Setup(s => s.EnviarAsync(10, 60, _ct)).ReturnsAsync(link);
+            _enviarMock.Setup(s => s.ExecutarAsync(10, 60, _ct)).ReturnsAsync(link);
 
             var result = await _sut.EnviarAsync(10, 60, _ct);
 
@@ -108,11 +109,11 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task EnviarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.EnviarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoDTO?)null);
+            _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoDTO?)null);
 
             var result = await _sut.EnviarAsync(99, null, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -122,7 +123,7 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task VisualizarAsync_Existente_DeveRetornarPaginaHtml()
         {
-            _serviceMock.Setup(s => s.ObterAsync(10, _ct)).ReturnsAsync(CriarDto());
+            _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ReturnsAsync(CriarDto());
 
             var result = await _sut.VisualizarAsync(10, _ct);
 
@@ -133,7 +134,7 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task VisualizarAsync_Inexistente_DeveRetornarPagina404()
         {
-            _serviceMock.Setup(s => s.ObterAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoDTO?)null);
+            _obterMock.Setup(s => s.ExecutarAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoOutput?)null);
 
             var result = await _sut.VisualizarAsync(99, _ct);
 
@@ -144,7 +145,7 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task VisualizarAsync_OperacaoInvalida_DeveRetornarPagina400()
         {
-            _serviceMock.Setup(s => s.ObterAsync(10, _ct)).ThrowsAsync(new InvalidOperationException("erro"));
+            _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ThrowsAsync(new InvalidOperationException("erro"));
 
             var result = await _sut.VisualizarAsync(10, _ct);
 
