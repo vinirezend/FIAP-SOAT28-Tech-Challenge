@@ -18,7 +18,7 @@ namespace Oficina.Api.Tests.Controllers
 
         public AcompanhamentoOrdemServicoControllerTests()
         {
-            _sut = new AcompanhamentoOrdemServicoController(_obterMock.Object, _enviarMock.Object);
+            _sut = new AcompanhamentoOrdemServicoController();
         }
 
         #region Helpers
@@ -52,7 +52,7 @@ namespace Oficina.Api.Tests.Controllers
             var dto = CriarDto();
             _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ReturnsAsync(dto);
 
-            var result = await _sut.ObterAsync(10, _ct);
+            var result = await _sut.ObterAsync(10, _obterMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<AcompanhamentoOrdemServicoResponse>>(result.Result);
             var r = ok.Value!;
@@ -86,7 +86,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterMock.Setup(s => s.ExecutarAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoOutput?)null);
 
-            var result = await _sut.ObterAsync(99, _ct);
+            var result = await _sut.ObterAsync(99, _obterMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
@@ -101,7 +101,7 @@ namespace Oficina.Api.Tests.Controllers
             var link = new LinkAssinadoDTO();
             _enviarMock.Setup(s => s.ExecutarAsync(10, 60, _ct)).ReturnsAsync(link);
 
-            var result = await _sut.EnviarAsync(10, 60, _ct);
+            var result = await _sut.EnviarAsync(10, 60, _enviarMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<LinkAssinadoDTO>>(result.Result);
             Assert.Same(link, ok.Value);
@@ -112,7 +112,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoDTO?)null);
 
-            var result = await _sut.EnviarAsync(99, null, _ct);
+            var result = await _sut.EnviarAsync(99, null, _enviarMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
@@ -126,7 +126,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ReturnsAsync(CriarDto());
 
-            var result = await _sut.VisualizarAsync(10, _ct);
+            var result = await _sut.VisualizarAsync(10, _obterMock.Object, _ct);
 
             Assert.True(result.StatusCode is null or StatusCodes.Status200OK);
             Assert.False(string.IsNullOrWhiteSpace(result.Content));
@@ -137,7 +137,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterMock.Setup(s => s.ExecutarAsync(99, _ct)).ReturnsAsync((AcompanhamentoOrdemServicoOutput?)null);
 
-            var result = await _sut.VisualizarAsync(99, _ct);
+            var result = await _sut.VisualizarAsync(99, _obterMock.Object, _ct);
 
             Assert.Equal(StatusCodes.Status404NotFound, result.StatusCode);
             Assert.False(string.IsNullOrWhiteSpace(result.Content));
@@ -148,7 +148,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterMock.Setup(s => s.ExecutarAsync(10, _ct)).ThrowsAsync(new InvalidOperationException("erro"));
 
-            var result = await _sut.VisualizarAsync(10, _ct);
+            var result = await _sut.VisualizarAsync(10, _obterMock.Object, _ct);
 
             Assert.Equal(StatusCodes.Status400BadRequest, result.StatusCode);
             Assert.False(string.IsNullOrWhiteSpace(result.Content));

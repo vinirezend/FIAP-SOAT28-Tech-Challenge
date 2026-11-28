@@ -22,14 +22,7 @@ namespace Oficina.Api.Tests.Controllers
 
         public ClienteControllerTests()
         {
-            _sut = new ClienteController(
-                _cadastrarMock.Object,
-                _atualizarMock.Object,
-                _obterPorIdMock.Object,
-                _obterPorDocumentoMock.Object,
-                _listarMock.Object,
-                _removerMock.Object)
-            { Url = _urlMock.Object };
+            _sut = new ClienteController { Url = _urlMock.Object };
         }
 
         #region Helpers
@@ -57,7 +50,7 @@ namespace Oficina.Api.Tests.Controllers
             var output = CriarOutput();
             _obterPorIdMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(output);
 
-            var result = await _sut.ObterPorIdAsync(1, _ct);
+            var result = await _sut.ObterPorIdAsync(1, _obterPorIdMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<ClienteResponse>>(result.Result);
             AssertMapeado(output, ok.Value!);
@@ -68,7 +61,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterPorIdMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync((ClienteOutput?)null);
 
-            var result = await _sut.ObterPorIdAsync(99, _ct);
+            var result = await _sut.ObterPorIdAsync(99, _obterPorIdMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
@@ -83,7 +76,7 @@ namespace Oficina.Api.Tests.Controllers
             var output = CriarOutput();
             _obterPorDocumentoMock.Setup(u => u.ExecutarAsync(output.Documento, _ct)).ReturnsAsync(output);
 
-            var result = await _sut.ObterPorDocumentoAsync(output.Documento, _ct);
+            var result = await _sut.ObterPorDocumentoAsync(output.Documento, _obterPorDocumentoMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<ClienteResponse>>(result.Result);
             AssertMapeado(output, ok.Value!);
@@ -94,7 +87,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _obterPorDocumentoMock.Setup(u => u.ExecutarAsync("000", _ct)).ReturnsAsync((ClienteOutput?)null);
 
-            var result = await _sut.ObterPorDocumentoAsync("000", _ct);
+            var result = await _sut.ObterPorDocumentoAsync("000", _obterPorDocumentoMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
@@ -109,7 +102,7 @@ namespace Oficina.Api.Tests.Controllers
             var outputs = new List<ClienteOutput> { CriarOutput(1, "Cliente 1"), CriarOutput(2, "Cliente 2") };
             _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(outputs);
 
-            var result = await _sut.ObterTodosAsync(_ct);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
             var itens = result.Value!.ToList();
             Assert.Equal(2, itens.Count);
@@ -122,7 +115,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(new List<ClienteOutput>());
 
-            var result = await _sut.ObterTodosAsync(_ct);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
             Assert.Empty(result.Value!);
         }
@@ -144,7 +137,7 @@ namespace Oficina.Api.Tests.Controllers
             var retorno = CriarOutput(7);
             _cadastrarMock.Setup(u => u.ExecutarAsync(It.IsAny<CadastrarClienteInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AdicionarAsync(request, _ct);
+            var result = await _sut.AdicionarAsync(request, _cadastrarMock.Object, _ct);
 
             Assert.Equal(ControllerTestHelpers.LocationPadrao, result.Location);
             AssertMapeado(retorno, result.Value!);
@@ -165,7 +158,7 @@ namespace Oficina.Api.Tests.Controllers
             var retorno = CriarOutput(3, "Novo Nome");
             _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarClienteInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AtualizarAsync(3, request, _ct);
+            var result = await _sut.AtualizarAsync(3, request, _atualizarMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<ClienteResponse>>(result.Result);
             AssertMapeado(retorno, ok.Value!);
@@ -179,7 +172,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarClienteInput>(), _ct)).ReturnsAsync((ClienteOutput?)null);
 
-            var result = await _sut.AtualizarAsync(99, new ClienteUpdateRequest(), _ct);
+            var result = await _sut.AtualizarAsync(99, new ClienteUpdateRequest(), _atualizarMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
@@ -193,7 +186,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _removerMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(true);
 
-            var result = await _sut.DeletarAsync(1, _ct);
+            var result = await _sut.DeletarAsync(1, _removerMock.Object, _ct);
 
             Assert.IsType<NoContent>(result.Result);
             _removerMock.Verify(u => u.ExecutarAsync(1, _ct), Times.Once);
@@ -204,7 +197,7 @@ namespace Oficina.Api.Tests.Controllers
         {
             _removerMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync(false);
 
-            var result = await _sut.DeletarAsync(99, _ct);
+            var result = await _sut.DeletarAsync(99, _removerMock.Object, _ct);
 
             Assert.IsType<NotFound<string>>(result.Result);
         }
