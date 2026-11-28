@@ -1,14 +1,19 @@
+using Oficina.Domain.Enum;
+
 namespace Oficina.Application.UseCases.Acompanhamento.Dtos;
 
 /// <summary>
-/// Andamento da OS como o cliente vê: status atual e etapas do fluxo.
+/// Andamento da OS: status atual, etapas do fluxo, cliente e veículo.
+/// Só dados: nomes e descrições exibidos ao cliente são responsabilidade do presenter.
 /// </summary>
 public sealed record AcompanhamentoOrdemServicoOutput
 {
     public int IdOs { get; init; }
-    public int? IdStatus { get; init; }
-    public string? Status { get; init; }
-    public string? DescricaoStatus { get; init; }
+    public StatusOs? Status { get; init; }
+
+    /// <summary>A OS foi finalizada sem passar pela execução (o cliente recusou o orçamento).</summary>
+    public bool OrcamentoRecusado { get; init; }
+
     public string ClienteNome { get; init; } = string.Empty;
     public string ClienteEmail { get; init; } = string.Empty;
     public string Placa { get; init; } = string.Empty;

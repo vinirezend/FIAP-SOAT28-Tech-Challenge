@@ -3,6 +3,7 @@ using Oficina.Application.DTOs;
 using Oficina.Application.Interfaces.Services;
 using Oficina.Application.Templates;
 using Oficina.Application.UseCases.Acompanhamento.Dtos;
+using Oficina.Domain.Enum;
 using Oficina.Infrastructure.Resources;
 
 namespace Oficina.Tests.Infraestructure.Resources;
@@ -23,7 +24,7 @@ public class NotificadorClienteTests
         _sut = new NotificadorCliente(_envioLinkAssinadoServiceMock.Object);
     }
 
-    private static AcompanhamentoOrdemServicoOutput Acompanhamento(string? status = "Em diagnóstico") => new()
+    private static AcompanhamentoOrdemServicoOutput Acompanhamento(StatusOs? status = StatusOs.EmDiagnostico) => new()
     {
         IdOs = 1,
         Status = status,

@@ -1,12 +1,13 @@
-using Oficina.Application.Templates;
 using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Application.UseCases.Acompanhamento.Interfaces;
-using Oficina.Domain.Entities;
-using Oficina.Domain.Enum;
 using Oficina.Domain.Interfaces.Repositories;
 
 namespace Oficina.Application.UseCases.Acompanhamento;
 
+/// <summary>
+/// Reúne a OS, o veículo, o cliente e o histórico de status. A regra das etapas fica na entidade
+/// <see cref="Domain.Entities.OrdemServico"/>; aqui só se busca os dados e se monta a saída.
+/// </summary>
 public sealed class MontadorAcompanhamentoOrdemServico(
     IOrdemServicoRepository ordemServicoRepository,
     IVeiculoRepository veiculoRepository,
@@ -24,14 +25,12 @@ public sealed class MontadorAcompanhamentoOrdemServico(
             ?? throw new InvalidOperationException("Cliente do veículo não encontrado.");
 
         var historico = await ordemServicoRepository.ObterHistoricoStatusAsync(ordemServico.IdOs, cancellationToken);
-        var etapas = MontarEtapas(ordemServico.Status, historico);
 
         return new AcompanhamentoOrdemServicoOutput
         {
             IdOs = ordemServico.IdOs,
-            IdStatus = (int?)ordemServico.Status,
-            Status = ordemServico.Status is { } status ? TemplatesAcompanhamentoOrdemServico.NomeStatus(status) : null,
-            DescricaoStatus = DescreverStatus(ordemServico.Status, etapas),
+            Status = ordemServico.Status,
+            OrcamentoRecusado = ordemServico.OrcamentoFoiRecusado(historico),
             ClienteNome = cliente.Nome,
             ClienteEmail = cliente.Email.Endereco,
             Placa = veiculo.Placa.Numero,
@@ -41,45 +40,12 @@ public sealed class MontadorAcompanhamentoOrdemServico(
             DataInicio = ordemServico.DataInicio,
             DataFim = ordemServico.DataFim,
             ValorTotal = ordemServico.Valor,
-            Etapas = etapas
-        };
-    }
-
-    /// <summary>
-    /// Uma etapa por status do fluxo. Etapa anterior ao status atual sem registro no
-    /// histórico foi pulada (ex.: Em execução quando o orçamento é recusado).
-    /// </summary>
-    private static List<AcompanhamentoOrdemServicoEtapaOutput> MontarEtapas(StatusOs? statusAtual, IReadOnlyList<OrdemServicoStatus> historico) =>
-        [.. Enum.GetValues<StatusOs>().Select(status =>
-        {
-            var data = historico.LastOrDefault(h => h.Status == status)?.DataInclusao;
-
-            SituacaoEtapa situacao;
-            if (status == statusAtual)
-                situacao = SituacaoEtapa.Atual;
-            else if (statusAtual is null || status > statusAtual)
-                situacao = SituacaoEtapa.Pendente;
-            else
-                situacao = data is null ? SituacaoEtapa.NaoRealizada : SituacaoEtapa.Concluida;
-
-            return new AcompanhamentoOrdemServicoEtapaOutput
+            Etapas = [.. ordemServico.ObterEtapas(historico).Select(etapa => new AcompanhamentoOrdemServicoEtapaOutput
             {
-                IdStatus = (int)status,
-                Nome = TemplatesAcompanhamentoOrdemServico.NomeStatus(status),
-                Situacao = situacao,
-                Data = data
-            };
-        })];
-
-    private static string? DescreverStatus(StatusOs? statusAtual, List<AcompanhamentoOrdemServicoEtapaOutput> etapas)
-    {
-        if (statusAtual is null) return null;
-
-        var orcamentoRecusado = statusAtual == StatusOs.Finalizada
-            && etapas.Exists(e => e.IdStatus == (int)StatusOs.EmExecucao && e.Situacao == SituacaoEtapa.NaoRealizada);
-
-        return orcamentoRecusado
-            ? TemplatesAcompanhamentoOrdemServico.DescricaoOrcamentoRecusado
-            : TemplatesAcompanhamentoOrdemServico.DescricaoStatus(statusAtual.Value);
+                Status = etapa.Status,
+                Situacao = etapa.Situacao,
+                Data = etapa.Data
+            })]
+        };
     }
 }

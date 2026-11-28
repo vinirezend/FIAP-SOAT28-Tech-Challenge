@@ -25,7 +25,9 @@ public sealed class NotificadorCliente(IEnvioLinkAssinadoService envioLinkAssina
                 ["nome"] = acompanhamento.ClienteNome,
                 ["idOs"] = acompanhamento.IdOs.ToString(),
                 ["veiculo"] = $"{acompanhamento.Marca} {acompanhamento.Modelo} ({acompanhamento.Placa})",
-                ["status"] = acompanhamento.Status ?? "Sem status"
+                ["status"] = acompanhamento.Status is { } status
+                    ? TemplatesAcompanhamentoOrdemServico.NomeStatus(status)
+                    : "Sem status"
             },
             MinutosValidade = minutosValidade
         }, cancellationToken);

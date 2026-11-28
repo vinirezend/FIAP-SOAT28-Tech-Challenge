@@ -36,10 +36,21 @@ public static class TemplatesAcompanhamentoOrdemServico
         _ => string.Empty
     };
 
+    /// <summary>
+    /// Descrição do status atual exibida ao cliente; null quando a OS ainda não tem status.
+    /// Uma OS finalizada por recusa do orçamento tem descrição própria.
+    /// </summary>
+    public static string? DescreverStatus(AcompanhamentoOrdemServicoOutput acompanhamento) => acompanhamento.Status switch
+    {
+        null => null,
+        StatusOs.Finalizada when acompanhamento.OrcamentoRecusado => DescricaoOrcamentoRecusado,
+        { } status => DescricaoStatus(status)
+    };
+
     public static string GerarPagina(AcompanhamentoOrdemServicoOutput acompanhamento)
     {
         // O valor só é fechado ao entrar em Aguardando aprovação
-        var valor = acompanhamento.IdStatus >= (int)StatusOs.AguardandoAprovacao
+        var valor = acompanhamento.Status >= StatusOs.AguardandoAprovacao
             ? TemplateHtml.Renderizar(NomesTemplate.AcompanhamentoOrdemServico.PaginaValor, new Dictionary<string, string>
             {
                 ["valorTotal"] = TemplatesOrcamento.FormatarMoeda(acompanhamento.ValorTotal)
@@ -51,8 +62,8 @@ public static class TemplatesAcompanhamentoOrdemServico
             {
                 ["idOs"] = acompanhamento.IdOs.ToString(),
                 ["veiculo"] = $"{acompanhamento.Marca} {acompanhamento.Modelo} ({acompanhamento.Placa})",
-                ["status"] = acompanhamento.Status ?? "Sem status",
-                ["descricaoStatus"] = acompanhamento.DescricaoStatus ?? string.Empty
+                ["status"] = acompanhamento.Status is { } status ? NomeStatus(status) : "Sem status",
+                ["descricaoStatus"] = DescreverStatus(acompanhamento) ?? string.Empty
             },
             new Dictionary<string, string>
             {
@@ -75,7 +86,7 @@ public static class TemplatesAcompanhamentoOrdemServico
         {
             // Classe CSS etapa-{situacao} definida em Comum/layout.html
             ["situacao"] = etapa.Situacao.ToString().ToLowerInvariant(),
-            ["nome"] = etapa.Nome,
+            ["nome"] = NomeStatus(etapa.Status),
             ["data"] = data
         });
     }

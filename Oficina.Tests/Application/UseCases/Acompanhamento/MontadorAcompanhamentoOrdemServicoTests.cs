@@ -1,5 +1,4 @@
 using Moq;
-using Oficina.Application.Templates;
 using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Domain.Entities;
@@ -9,10 +8,13 @@ using Oficina.Domain.ValueObjects;
 
 namespace Oficina.Tests.Application.UseCases.Acompanhamento;
 
+/// <summary>
+/// O montador busca os dados e monta a saída. A regra das etapas em si é coberta por
+/// <see cref="Domain.Entities.OrdemServicoEtapasTests"/>.
+/// </summary>
 public class MontadorAcompanhamentoOrdemServicoTests
 {
     private static readonly DateTime Recebida = new(2026, 10, 27, 12, 0, 0);
-    private static readonly DateTime Diagnostico = new(2026, 10, 28, 13, 0, 0);
     private static readonly DateTime Aguardando = new(2026, 10, 29, 14, 0, 0);
 
     private readonly Mock<IOrdemServicoRepository> _ordemServicoRepositoryMock = new();
@@ -48,71 +50,47 @@ public class MontadorAcompanhamentoOrdemServicoTests
     private static OrdemServicoStatus Historico(int id, StatusOs status, DateTime data) =>
         OrdemServicoStatus.Reconstituir(id, 1, status, 2, data);
 
-    private static AcompanhamentoOrdemServicoEtapaOutput Etapa(AcompanhamentoOrdemServicoOutput acompanhamento, StatusOs status) =>
-        acompanhamento.Etapas.Single(e => e.IdStatus == (int)status);
-
     [Fact]
-    public async Task MontarAsync_AguardandoAprovacao_DeveMarcarEtapasConcluidasAtualEPendentes()
+    public async Task MontarAsync_OsExistente_DeveReunirOsVeiculoClienteEEtapas()
     {
-        ConfigurarOs(StatusOs.AguardandoAprovacao,
+        ConfigurarOs(StatusOs.EmDiagnostico,
             Historico(1, StatusOs.Recebida, Recebida),
-            Historico(2, StatusOs.EmDiagnostico, Diagnostico),
-            Historico(3, StatusOs.AguardandoAprovacao, Aguardando));
+            Historico(2, StatusOs.EmDiagnostico, Aguardando));
 
         var acompanhamento = await _sut.MontarAsync(1);
 
         Assert.NotNull(acompanhamento);
-        Assert.Equal((int)StatusOs.AguardandoAprovacao, acompanhamento.IdStatus);
-        Assert.Equal("Aguardando aprovação", acompanhamento.Status);
-        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoStatus(StatusOs.AguardandoAprovacao), acompanhamento.DescricaoStatus);
+        Assert.Equal(1, acompanhamento.IdOs);
+        Assert.Equal(StatusOs.EmDiagnostico, acompanhamento.Status);
+        Assert.False(acompanhamento.OrcamentoRecusado);
         Assert.Equal("Lucas Ferreira", acompanhamento.ClienteNome);
         Assert.Equal("lucas@example.com", acompanhamento.ClienteEmail);
         Assert.Equal("FFF2026", acompanhamento.Placa);
+        Assert.Equal("Volkswagen", acompanhamento.Marca);
+        Assert.Equal("Gol", acompanhamento.Modelo);
+        Assert.Equal(2019, acompanhamento.Ano);
         Assert.Equal(331.6m, acompanhamento.ValorTotal);
 
-        Assert.Equal(6, acompanhamento.Etapas.Count);
-        Assert.Equal(SituacaoEtapa.Concluida, Etapa(acompanhamento, StatusOs.Recebida).Situacao);
-        Assert.Equal(Recebida, Etapa(acompanhamento, StatusOs.Recebida).Data);
-        Assert.Equal(SituacaoEtapa.Concluida, Etapa(acompanhamento, StatusOs.EmDiagnostico).Situacao);
-        Assert.Equal(SituacaoEtapa.Atual, Etapa(acompanhamento, StatusOs.AguardandoAprovacao).Situacao);
-        Assert.Equal(Aguardando, Etapa(acompanhamento, StatusOs.AguardandoAprovacao).Data);
-        Assert.Equal(SituacaoEtapa.Pendente, Etapa(acompanhamento, StatusOs.EmExecucao).Situacao);
-        Assert.Null(Etapa(acompanhamento, StatusOs.EmExecucao).Data);
-        Assert.Equal(SituacaoEtapa.Pendente, Etapa(acompanhamento, StatusOs.Entregue).Situacao);
+        // As etapas vêm da entidade, apenas copiadas para a saída
+        Assert.Equal(System.Enum.GetValues<StatusOs>(), acompanhamento.Etapas.Select(e => e.Status));
+        Assert.Equal(
+            new AcompanhamentoOrdemServicoEtapaOutput { Status = StatusOs.Recebida, Situacao = SituacaoEtapa.Concluida, Data = Recebida },
+            acompanhamento.Etapas[0]);
+        Assert.Equal(SituacaoEtapa.Atual, acompanhamento.Etapas[1].Situacao);
     }
 
     [Fact]
-    public async Task MontarAsync_OrcamentoRecusado_DeveMarcarExecucaoComoNaoRealizada()
+    public async Task MontarAsync_OrcamentoRecusado_DeveSinalizarNaSaida()
     {
         ConfigurarOs(StatusOs.Finalizada,
             Historico(1, StatusOs.Recebida, Recebida),
-            Historico(2, StatusOs.EmDiagnostico, Diagnostico),
-            Historico(3, StatusOs.AguardandoAprovacao, Aguardando),
-            Historico(4, StatusOs.Finalizada, Aguardando.AddHours(1)));
+            Historico(2, StatusOs.AguardandoAprovacao, Aguardando),
+            Historico(3, StatusOs.Finalizada, Aguardando.AddHours(1)));
 
         var acompanhamento = await _sut.MontarAsync(1);
 
         Assert.NotNull(acompanhamento);
-        Assert.Equal(SituacaoEtapa.NaoRealizada, Etapa(acompanhamento, StatusOs.EmExecucao).Situacao);
-        Assert.Equal(SituacaoEtapa.Atual, Etapa(acompanhamento, StatusOs.Finalizada).Situacao);
-        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoOrcamentoRecusado, acompanhamento.DescricaoStatus);
-    }
-
-    [Fact]
-    public async Task MontarAsync_OrcamentoAprovadoEFinalizado_DeveUsarDescricaoPadrao()
-    {
-        ConfigurarOs(StatusOs.Finalizada,
-            Historico(1, StatusOs.Recebida, Recebida),
-            Historico(2, StatusOs.EmDiagnostico, Diagnostico),
-            Historico(3, StatusOs.AguardandoAprovacao, Aguardando),
-            Historico(4, StatusOs.EmExecucao, Aguardando.AddHours(1)),
-            Historico(5, StatusOs.Finalizada, Aguardando.AddHours(5)));
-
-        var acompanhamento = await _sut.MontarAsync(1);
-
-        Assert.NotNull(acompanhamento);
-        Assert.Equal(SituacaoEtapa.Concluida, Etapa(acompanhamento, StatusOs.EmExecucao).Situacao);
-        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoStatus(StatusOs.Finalizada), acompanhamento.DescricaoStatus);
+        Assert.True(acompanhamento.OrcamentoRecusado);
     }
 
     [Fact]
