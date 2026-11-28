@@ -1,6 +1,7 @@
 using Oficina.Application.Implementations.Services;
 using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Clientes;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
 using Oficina.Infrastructure.Repositories;
@@ -20,8 +21,15 @@ public static class DependencyInjectionExtensions
         .AddScoped<IStatusRepository, StatusRepository>()
         .AddScoped<IOrdemServicoRepository, OrdemServicoRepository>();
 
+    public static IServiceCollection AddUseCases(this IServiceCollection services) => services
+        .AddScoped<ICadastrarClienteUseCase, CadastrarClienteUseCase>()
+        .AddScoped<IAtualizarClienteUseCase, AtualizarClienteUseCase>()
+        .AddScoped<IObterClientePorIdUseCase, ObterClientePorIdUseCase>()
+        .AddScoped<IObterClientePorDocumentoUseCase, ObterClientePorDocumentoUseCase>()
+        .AddScoped<IListarClientesUseCase, ListarClientesUseCase>()
+        .AddScoped<IRemoverClienteUseCase, RemoverClienteUseCase>();
+
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IClienteService, ClienteService>()
         .AddScoped<IVeiculoService, VeiculoService>()
         .AddScoped<IInsumoService, InsumoService>()
         .AddScoped<IServicoService, ServicoService>()

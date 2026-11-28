@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Oficina.Api.DTO.Cliente;
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
+using Oficina.Api.Presenters;
+using Oficina.Application.UseCases.Clientes;
 
 namespace Oficina.Api.Controllers;
 
@@ -13,7 +13,13 @@ namespace Oficina.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class ClienteController(IClienteService clienteService) : ControllerBase
+public class ClienteController(
+    ICadastrarClienteUseCase cadastrarCliente,
+    IAtualizarClienteUseCase atualizarCliente,
+    IObterClientePorIdUseCase obterClientePorId,
+    IObterClientePorDocumentoUseCase obterClientePorDocumento,
+    IListarClientesUseCase listarClientes,
+    IRemoverClienteUseCase removerCliente) : ControllerBase
 {
     private const string clienteNaoEncontrado = "Cliente não encontrado.";
 
@@ -22,8 +28,8 @@ public class ClienteController(IClienteService clienteService) : ControllerBase
     /// </summary>
     [HttpGet("{id:int}")]
     public async Task<Results<Ok<ClienteResponse>, NotFound<string>>> ObterPorIdAsync(int id, CancellationToken cancellationToken) =>
-        await clienteService.ObterPorIdAsync(id, cancellationToken) is { } cliente
-            ? TypedResults.Ok(TransformaParaResponse(cliente))
+        await obterClientePorId.ExecutarAsync(id, cancellationToken) is { } cliente
+            ? TypedResults.Ok(ClientePresenter.ParaResponse(cliente))
             : TypedResults.NotFound(clienteNaoEncontrado);
 
     /// <summary>
@@ -31,8 +37,8 @@ public class ClienteController(IClienteService clienteService) : ControllerBase
     /// </summary>
     [HttpGet("documento/{documento}")]
     public async Task<Results<Ok<ClienteResponse>, NotFound<string>>> ObterPorDocumentoAsync(string documento, CancellationToken cancellationToken) =>
-        await clienteService.ObterPorDocumentoAsync(documento, cancellationToken) is { } cliente
-            ? TypedResults.Ok(TransformaParaResponse(cliente))
+        await obterClientePorDocumento.ExecutarAsync(documento, cancellationToken) is { } cliente
+            ? TypedResults.Ok(ClientePresenter.ParaResponse(cliente))
             : TypedResults.NotFound(clienteNaoEncontrado);
 
     /// <summary>
@@ -40,7 +46,7 @@ public class ClienteController(IClienteService clienteService) : ControllerBase
     /// </summary>
     [HttpGet]
     public async Task<Ok<IEnumerable<ClienteResponse>>> ObterTodosAsync(CancellationToken cancellationToken) =>
-        TypedResults.Ok((await clienteService.ObterTodosAsync(cancellationToken)).Select(TransformaParaResponse));
+        TypedResults.Ok((await listarClientes.ExecutarAsync(cancellationToken)).Select(ClientePresenter.ParaResponse));
 
     /// <summary>
     /// Cadastra um novo cliente; o tipo de documento é identificado a partir do CPF/CNPJ informado.
@@ -48,55 +54,29 @@ public class ClienteController(IClienteService clienteService) : ControllerBase
     [HttpPost]
     public async Task<Created<ClienteResponse>> AdicionarAsync(ClienteCreateRequest request, CancellationToken cancellationToken)
     {
-        var cliente = await clienteService.AdicionarAsync(TransformaParaDTO(request), cancellationToken);
-        return TypedResults.Created(Url.Action(nameof(ObterPorIdAsync), new { id = cliente.IdCliente }), TransformaParaResponse(cliente));
+        var input = new CadastrarClienteInput(request.Nome, request.Documento, request.Email, request.Telefone);
+        var cliente = await cadastrarCliente.ExecutarAsync(input, cancellationToken);
+        return TypedResults.Created(Url.Action(nameof(ObterPorIdAsync), new { id = cliente.IdCliente }), ClientePresenter.ParaResponse(cliente));
     }
 
     /// <summary>
     /// Atualiza nome, e-mail e telefone de um cliente. O documento não pode ser alterado.
     /// </summary>
     [HttpPut("{id:int}")]
-    public async Task<Results<Ok<ClienteResponse>, NotFound<string>>> AtualizarAsync(int id, ClienteUpdateRequest request, CancellationToken cancellationToken) =>
-        await clienteService.AtualizarAsync(TransformaParaDTO(id, request), cancellationToken) is { } cliente
-            ? TypedResults.Ok(TransformaParaResponse(cliente))
+    public async Task<Results<Ok<ClienteResponse>, NotFound<string>>> AtualizarAsync(int id, ClienteUpdateRequest request, CancellationToken cancellationToken)
+    {
+        var input = new AtualizarClienteInput(id, request.Nome, request.Email, request.Telefone);
+        return await atualizarCliente.ExecutarAsync(input, cancellationToken) is { } cliente
+            ? TypedResults.Ok(ClientePresenter.ParaResponse(cliente))
             : TypedResults.NotFound(clienteNaoEncontrado);
+    }
 
     /// <summary>
     /// Remove um cliente.
     /// </summary>
     [HttpDelete("{id:int}")]
-    public async Task<Results<NoContent, NotFound<string>>> DeletarAsync(int id, CancellationToken cancellationToken)
-    {
-        if (await clienteService.ObterPorIdAsync(id, cancellationToken) is null)
-            return TypedResults.NotFound(clienteNaoEncontrado);
-
-        await clienteService.RemoverAsync(id, cancellationToken);
-        return TypedResults.NoContent();
-    }
-
-    private static ClienteDTO TransformaParaDTO(ClienteCreateRequest request) => new()
-    {
-        Nome = request.Nome,
-        Documento = request.Documento,
-        Email = request.Email,
-        Telefone = request.Telefone
-    };
-
-    private static ClienteDTO TransformaParaDTO(int id, ClienteUpdateRequest request) => new()
-    {
-        IdCliente = id,
-        Nome = request.Nome,
-        Email = request.Email,
-        Telefone = request.Telefone
-    };
-
-    private static ClienteResponse TransformaParaResponse(ClienteDTO dto) => new()
-    {
-        IdCliente = dto.IdCliente,
-        Nome = dto.Nome,
-        Documento = dto.Documento,
-        TipoDocumento = dto.TipoDocumento,
-        Email = dto.Email,
-        Telefone = dto.Telefone
-    };
+    public async Task<Results<NoContent, NotFound<string>>> DeletarAsync(int id, CancellationToken cancellationToken) =>
+        await removerCliente.ExecutarAsync(id, cancellationToken)
+            ? TypedResults.NoContent()
+            : TypedResults.NotFound(clienteNaoEncontrado);
 }
