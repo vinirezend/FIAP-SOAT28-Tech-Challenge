@@ -1,4 +1,4 @@
-using Oficina.Application.DTOs;
+using Oficina.Application.UseCases.Acompanhamento.Dtos;
 using Oficina.Application.Templates;
 using Oficina.Domain.Enum;
 
@@ -6,12 +6,11 @@ namespace Oficina.Tests.Application.Templates;
 
 public class TemplatesAcompanhamentoOrdemServicoTests
 {
-    private static AcompanhamentoOrdemServicoDTO Acompanhamento(StatusOs status, string modelo = "Gol") => new()
+    private static AcompanhamentoOrdemServicoOutput Acompanhamento(StatusOs? status, string modelo = "Gol", bool orcamentoRecusado = false) => new()
     {
         IdOs = 1,
-        IdStatus = (int)status,
-        Status = TemplatesAcompanhamentoOrdemServico.NomeStatus(status),
-        DescricaoStatus = TemplatesAcompanhamentoOrdemServico.DescricaoStatus(status),
+        Status = status,
+        OrcamentoRecusado = orcamentoRecusado,
         ClienteNome = "Lucas Ferreira",
         ClienteEmail = "lucas@example.com",
         Placa = "FFF2026",
@@ -21,11 +20,47 @@ public class TemplatesAcompanhamentoOrdemServicoTests
         ValorTotal = 331.6m,
         Etapas =
         [
-            new() { IdStatus = 1, Nome = "Recebida", Situacao = SituacaoEtapa.Concluida, Data = new DateTime(2026, 10, 27, 12, 0, 0) },
-            new() { IdStatus = 2, Nome = "Em diagnóstico", Situacao = SituacaoEtapa.Atual, Data = new DateTime(2026, 10, 28, 13, 0, 0) },
-            new() { IdStatus = 3, Nome = "Aguardando aprovação", Situacao = SituacaoEtapa.Pendente }
+            new() { Status = StatusOs.Recebida, Situacao = SituacaoEtapa.Concluida, Data = new DateTime(2026, 10, 27, 12, 0, 0) },
+            new() { Status = StatusOs.EmDiagnostico, Situacao = SituacaoEtapa.Atual, Data = new DateTime(2026, 10, 28, 13, 0, 0) },
+            new() { Status = StatusOs.AguardandoAprovacao, Situacao = SituacaoEtapa.Pendente },
+            new() { Status = StatusOs.EmExecucao, Situacao = SituacaoEtapa.NaoRealizada }
         ]
     };
+
+    #region DescreverStatus
+
+    [Theory]
+    [InlineData(StatusOs.EmDiagnostico)]
+    [InlineData(StatusOs.Finalizada)]
+    [InlineData(StatusOs.Entregue)]
+    public void DescreverStatus_SemRecusa_DeveUsarDescricaoDoStatus(StatusOs status)
+    {
+        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoStatus(status),
+            TemplatesAcompanhamentoOrdemServico.DescreverStatus(Acompanhamento(status)));
+    }
+
+    [Fact]
+    public void DescreverStatus_FinalizadaPorRecusa_DeveUsarDescricaoDeRecusa()
+    {
+        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoOrcamentoRecusado,
+            TemplatesAcompanhamentoOrdemServico.DescreverStatus(Acompanhamento(StatusOs.Finalizada, orcamentoRecusado: true)));
+    }
+
+    [Fact]
+    public void DescreverStatus_EntreguePorRecusa_DeveUsarDescricaoDoEntregue()
+    {
+        // Depois de retirado, o cliente vê a mensagem de entrega mesmo que o orçamento tenha sido recusado
+        Assert.Equal(TemplatesAcompanhamentoOrdemServico.DescricaoStatus(StatusOs.Entregue),
+            TemplatesAcompanhamentoOrdemServico.DescreverStatus(Acompanhamento(StatusOs.Entregue, orcamentoRecusado: true)));
+    }
+
+    [Fact]
+    public void DescreverStatus_OsSemStatus_DeveRetornarNull()
+    {
+        Assert.Null(TemplatesAcompanhamentoOrdemServico.DescreverStatus(Acompanhamento(null)));
+    }
+
+    #endregion
 
     [Fact]
     public void GerarPagina_DeveExibirStatusEtapasEDatasNoHorarioDeBrasilia()
@@ -64,5 +99,23 @@ public class TemplatesAcompanhamentoOrdemServicoTests
 
         Assert.DoesNotContain("<script>", html);
         Assert.Contains("&lt;script&gt;", html);
+    }
+
+    [Fact]
+    public void GerarPagina_EtapaNaoRealizada_DeveExibirNaoRealizada()
+    {
+        var html = TemplatesAcompanhamentoOrdemServico.GerarPagina(Acompanhamento(StatusOs.EmDiagnostico));
+
+        Assert.Contains("Em execução", html);
+        Assert.Contains("Não realizada", html);
+    }
+
+    [Fact]
+    public void GerarPagina_OsSemStatus_DeveExibirSemStatusESemValor()
+    {
+        var html = TemplatesAcompanhamentoOrdemServico.GerarPagina(Acompanhamento(null));
+
+        Assert.Contains("Sem status", html);
+        Assert.DoesNotContain("Valor do orçamento", html);
     }
 }
