@@ -16,22 +16,44 @@ Guia de referência da migração dos *services* da `Oficina.Application` para *
 
 ## 1. Camadas e regra de dependência
 
+```mermaid
+flowchart TB
+    subgraph API["Oficina.Api"]
+        direction TB
+        CTRL["Controllers + [FromServices]"]
+        PRES["Presenters"]
+        REQ["Requests e Responses"]
+    end
+
+    subgraph INFRA["Oficina.Infrastructure (detalhes técnicos)"]
+        direction TB
+        REPOIMPL["Repositórios (Dapper)"]
+        NOTIF["NotificadorCliente"]
+        TEC["JWT, SMTP, links assinados"]
+    end
+
+    subgraph APP["Oficina.Application (regras da aplicação)"]
+        direction LR
+        UC["Use cases<br/>(interactors)"]
+        IUC["Interfaces<br/>(input boundary)"]
+        DTO["Dtos<br/>(Input e Output)"]
+        PORT["Portas<br/>(ex.: INotificadorCliente)"]
+    end
+
+    subgraph DOM["Oficina.Domain (regras de negócio)"]
+        direction LR
+        ENT["Entidades<br/>(OrdemServico, Cliente)"]
+        VO["Value objects<br/>(Email, Placa, EtapaOrdemServico)"]
+        IREPO["Interfaces de repositório"]
+    end
+
+    API -->|depende de| APP
+    APP -->|depende de| DOM
+    NOTIF -.->|implementa| PORT
+    REPOIMPL -.->|implementa| IREPO
 ```
-        ┌──────────────────────────── Oficina.Api ─────────────────────────────┐
-        │  Controllers (HTTP)  ·  Presenters  ·  Requests/Responses  ·  DI     │
-        └───────────────┬──────────────────────────────────────▲───────────────┘
-                        │ chama Input Boundary                 │ Output → Presenter
-        ┌───────────────▼──────────── Oficina.Application ─────┴───────────────┐
-        │  UseCases (interactors)  ·  Inputs/Outputs  ·  Portas (interfaces)   │
-        └───────────────┬──────────────────────────────────────────────────────┘
-                        │ usa entidades e regras de negócio
-        ┌───────────────▼──────────── Oficina.Domain ──────────────────────────┐
-        │  Entities  ·  Value Objects  ·  Enums  ·  interfaces de repositório  │
-        └──────────────────────────────────────────────────────────────────────┘
-        ┌──────────────────────────── Oficina.Infrastructure ──────────────────┐
-        │  Repositórios (Dapper)  ·  E-mail  ·  JWT  ·  implementação das portas│
-        └──────────────────────────────────────────────────────────────────────┘
-```
+
+> Seta sólida: "depende de / chama". Seta tracejada: "implementa a interface".
 
 **Regra de dependência:** as setas apontam sempre para dentro. O Domain não conhece ninguém, e a Application conhece só o Domain. A Infrastructure **implementa** as interfaces definidas pela Application e pelo Domain, sem nunca ser chamada diretamente por elas.
 
@@ -169,16 +191,32 @@ Assert.IsType<Ok<ClienteResponse>>(result.Result);   // verifique result.Result,
 
 ## 7. Exemplo de orquestração: envio do acompanhamento
 
+```mermaid
+flowchart TD
+    CTRL["AcompanhamentoOrdemServicoController<br/>POST /envio"]
+    UC["EnviarAcompanhamentoOrdemServicoUseCase<br/>exige e-mail do cliente"]
+    MONT["MontadorAcompanhamentoOrdemServico<br/>reúne OS, veículo, cliente e histórico"]
+    PORT["INotificadorCliente<br/>porta da Application"]
+    REPO["Repositórios<br/>via interface"]
+    OS["OrdemServico<br/>ObterEtapas / OrcamentoFoiRecusado"]
+    NOTIF["NotificadorCliente (Infra)<br/>template, assunto, rota, link assinado"]
+
+    CTRL --> UC
+    UC --> MONT
+    UC --> PORT
+    MONT --> REPO
+    MONT --> OS
+    NOTIF -.->|implementa| PORT
+
+    classDef api fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
+    classDef app fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef dom fill:#E1F5EE,stroke:#0F6E56,color:#04342C
+    class CTRL,REPO,NOTIF api
+    class UC,MONT,PORT app
+    class OS dom
 ```
-AcompanhamentoOrdemServicoController.EnviarAsync
-   ▼
-EnviarAcompanhamentoOrdemServicoUseCase
-   ├─ IMontadorAcompanhamentoOrdemServico.MontarAsync   ← busca OS, veículo, cliente e histórico
-   │     └─ OrdemServico.ObterEtapas / OrcamentoFoiRecusado   ← regra no Domain
-   ├─ regra da aplicação: cliente sem e-mail → erro
-   └─ INotificadorCliente.EnviarAcompanhamentoAsync     ← porta
-         └─ NotificadorCliente (Infra): template, assunto, rota, link assinado
-```
+
+> Cinza: Api e Infrastructure. Roxo: Application. Verde: Domain.
 
 O use case tem cerca de 10 linhas e não sabe que existe template, HTML ou rota.
 
