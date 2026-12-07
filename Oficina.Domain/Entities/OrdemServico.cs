@@ -1,4 +1,5 @@
 using Oficina.Domain.Enum;
+using Oficina.Domain.ValueObjects;
 
 namespace Oficina.Domain.Entities
 {
@@ -105,6 +106,33 @@ namespace Oficina.Domain.Entities
             if (Status is not (StatusOs.Recebida or StatusOs.EmDiagnostico))
                 throw new InvalidOperationException("Itens só podem ser incluídos, removidos ou alterados enquanto a OS está em Recebida ou Em Diagnóstico.");
         }
+
+        /// <summary>
+        /// Uma etapa por status do fluxo, na ordem do fluxo. Etapa anterior ao status atual sem registro
+        /// no histórico foi pulada (ex.: Em execução quando o orçamento é recusado).
+        /// </summary>
+        public IReadOnlyList<EtapaOrdemServico> ObterEtapas(IReadOnlyList<OrdemServicoStatus> historico) =>
+            [.. System.Enum.GetValues<StatusOs>().Select(status =>
+            {
+                var data = historico.LastOrDefault(h => h.Status == status)?.DataInclusao;
+
+                SituacaoEtapa situacao;
+                if (status == Status)
+                    situacao = SituacaoEtapa.Atual;
+                else if (Status is null || status > Status)
+                    situacao = SituacaoEtapa.Pendente;
+                else
+                    situacao = data is null ? SituacaoEtapa.NaoRealizada : SituacaoEtapa.Concluida;
+
+                return new EtapaOrdemServico(status, situacao, data);
+            })];
+
+        /// <summary>
+        /// O orçamento foi recusado quando a OS foi finalizada sem passar pela execução.
+        /// </summary>
+        public bool OrcamentoFoiRecusado(IReadOnlyList<OrdemServicoStatus> historico) =>
+            Status is StatusOs.Finalizada or StatusOs.Entregue
+            && !historico.Any(h => h.Status == StatusOs.EmExecucao);
 
         public static OrdemServico Reconstituir(int idOs, int idVeiculo, DateTime? dataInicio, DateTime? dataFim, decimal valor, StatusOs? status) =>
         new() { IdOs = idOs, IdVeiculo = idVeiculo, DataInicio = dataInicio, DataFim = dataFim, Valor = valor, Status = status };

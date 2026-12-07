@@ -1,6 +1,10 @@
 using Oficina.Application.Implementations.Services;
 using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Acompanhamento;
+using Oficina.Application.UseCases.Acompanhamento.Interfaces;
+using Oficina.Application.UseCases.Clientes;
+using Oficina.Application.UseCases.Clientes.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
 using Oficina.Infrastructure.Repositories;
@@ -20,8 +24,18 @@ public static class DependencyInjectionExtensions
         .AddScoped<IStatusRepository, StatusRepository>()
         .AddScoped<IOrdemServicoRepository, OrdemServicoRepository>();
 
+    public static IServiceCollection AddUseCases(this IServiceCollection services) => services
+        .AddScoped<ICadastrarClienteUseCase, CadastrarClienteUseCase>()
+        .AddScoped<IAtualizarClienteUseCase, AtualizarClienteUseCase>()
+        .AddScoped<IObterClientePorIdUseCase, ObterClientePorIdUseCase>()
+        .AddScoped<IObterClientePorDocumentoUseCase, ObterClientePorDocumentoUseCase>()
+        .AddScoped<IListarClientesUseCase, ListarClientesUseCase>()
+        .AddScoped<IRemoverClienteUseCase, RemoverClienteUseCase>()
+        .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
+        .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
+        .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>();
+
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IClienteService, ClienteService>()
         .AddScoped<IVeiculoService, VeiculoService>()
         .AddScoped<IInsumoService, InsumoService>()
         .AddScoped<IServicoService, ServicoService>()
@@ -29,7 +43,6 @@ public static class DependencyInjectionExtensions
         .AddScoped<IStatusService, StatusService>()
         .AddScoped<IOrdemServicoService, OrdemServicoService>()
         .AddScoped<IOrcamentoService, OrcamentoService>()
-        .AddScoped<IAcompanhamentoOrdemServicoService, AcompanhamentoOrdemServicoService>()
         .AddScoped<IEnvioLinkAssinadoService, EnvioLinkAssinadoService>();
 
     public static IServiceCollection AddResources(this IServiceCollection services)
@@ -51,6 +64,7 @@ public static class DependencyInjectionExtensions
             .AddScoped<ICurrentUser, CurrentUserService>()
             .AddScoped<IUnitOfWork, UnitOfWork>()
             .AddScoped<IEmailSender, EmailSender>()
+            .AddScoped<INotificadorCliente, NotificadorCliente>()
             .AddSingleton(TimeProvider.System)
             .AddSingleton<ILinkAssinadoGenerator, LinkAssinadoGenerator>();
     }

@@ -13,6 +13,8 @@ API de gestão de oficina desenvolvida em **.NET 10**, com **PostgreSQL** como b
 | `Oficina.Tests` | Testes unitários (xUnit) |
 | `Oficina.IntegrationTests` | Testes integrados em BDD (Reqnroll + Testcontainers) — ver [Testes](#testes) |
 
+O projeto está migrando os *services* da Application para casos de uso no estilo Clean Architecture. Camadas, fluxo, decisões e o passo a passo para migrar um service estão em [docs/clean-architecture-use-cases.md](docs/clean-architecture-use-cases.md).
+
 ## Containers
 
 O `docker-compose.yml` sobe dois serviços:
