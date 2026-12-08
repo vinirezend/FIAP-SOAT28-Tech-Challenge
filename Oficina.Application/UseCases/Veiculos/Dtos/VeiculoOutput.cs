@@ -1,6 +1,6 @@
 using Oficina.Domain.Entities;
 
-namespace Oficina.Application.UseCases.Veiculo.Dtos;
+namespace Oficina.Application.UseCases.Veiculos.Dtos;
 /// <summary>
 /// Dados de saída dos casos de uso de veículo. Não expõe a entidade nem os value objects para fora da Application.
 /// </summary>
@@ -17,10 +17,10 @@ public sealed record VeiculoOutput(
     public static VeiculoOutput De(Veiculo veiculo) => new(
             veiculo.IdVeiculo,
             veiculo.IdCliente,
-            veiculo.Placa,
+            veiculo.Placa.Numero,
             veiculo.Modelo,
             veiculo.Marca,
             veiculo.Ano,
-            veiculo.IdTipoVeiculo
+            (int)veiculo.IdTipoVeiculo
         );
 }

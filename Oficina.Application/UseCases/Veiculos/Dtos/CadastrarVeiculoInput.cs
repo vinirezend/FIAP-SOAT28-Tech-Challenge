@@ -1,4 +1,4 @@
-namespace Oficina.Application.UseCases.Veiculo.Dtos;
+namespace Oficina.Application.UseCases.Veiculos.Dtos;
 /// <summary>
 /// Cadastrar um novo veículo
 /// </summary>
