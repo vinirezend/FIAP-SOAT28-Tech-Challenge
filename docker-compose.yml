@@ -25,7 +25,8 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # Postgres 18+: os dados ficam em /var/lib/postgresql/<versao>/docker (monta-se o diretório pai)
+      - postgres-data:/var/lib/postgresql
       # Scripts executados (em ordem alfabética) apenas na primeira inicialização do banco
       - ${DB_INIT_SCRIPTS_PATH:-./database/init}:/docker-entrypoint-initdb.d:ro
     healthcheck:
