@@ -44,7 +44,6 @@ public static class DependencyInjectionExtensions
         .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IVeiculoService, VeiculoService>()
         .AddScoped<IInsumoService, InsumoService>()
         .AddScoped<IServicoService, ServicoService>()
         .AddScoped<IColaboradorService, ColaboradorService>()

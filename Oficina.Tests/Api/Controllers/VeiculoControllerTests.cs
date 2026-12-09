@@ -1,39 +1,35 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.Veiculo;
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Veiculos.Dtos;
+using Oficina.Application.UseCases.Veiculos.Interfaces;
 
 namespace Oficina.Api.Tests.Controllers
 {
     public class VeiculoControllerTests
     {
-        private readonly Mock<IVeiculoService> _serviceMock = new();
+        private readonly Mock<ICadastrarVeiculoUseCase> _cadastrarMock = new();
+        private readonly Mock<IAtualizarVeiculoUseCase> _atualizarMock = new();
+        private readonly Mock<IObterVeiculoPorIdUseCase> _obterPorIdMock = new();
+        private readonly Mock<IObterVeiculoPorPlacaUseCase> _obterPorPlacaMock = new();
+        private readonly Mock<IListarVeiculosUseCase> _listarMock = new();
+        private readonly Mock<IRemoverVeiculoUseCase> _removerMock = new();
         private readonly Mock<IUrlHelper> _urlMock = ControllerTestHelpers.CriarUrlHelperMock();
         private readonly VeiculoController _sut;
         private readonly CancellationToken _ct = new CancellationTokenSource().Token;
 
         public VeiculoControllerTests()
         {
-            _sut = new VeiculoController(_serviceMock.Object) { Url = _urlMock.Object };
+            _sut = new VeiculoController { Url = _urlMock.Object };
         }
 
         #region Helpers
 
-        private static VeiculoDTO CriarDto(int id = 1, string modelo = "Gol") => new()
-        {
-            IdVeiculo = id,
-            Placa = "ABC1D23",
-            Modelo = modelo,
-            Marca = "Volkswagen",
-            Ano = 2020,
-            IdCliente = 5,
-            IdTipoVeiculo = 1
-        };
+        private static VeiculoOutput CriarOutput(int id = 1, string modelo = "Gol") =>
+            new(id, 5, "ABC1D23", modelo, "Volkswagen", 2020, 1);
 
         private static VeiculoRequest CriarRequest() => new()
         {
@@ -45,15 +41,15 @@ namespace Oficina.Api.Tests.Controllers
             IdTipoVeiculo = 1
         };
 
-        private static void AssertMapeado(VeiculoDTO dto, VeiculoResponse response)
+        private static void AssertMapeado(VeiculoOutput output, VeiculoResponse response)
         {
-            Assert.Equal(dto.IdVeiculo, response.IdVeiculo);
-            Assert.Equal(dto.Placa, response.Placa);
-            Assert.Equal(dto.Modelo, response.Modelo);
-            Assert.Equal(dto.Marca, response.Marca);
-            Assert.Equal(dto.Ano, response.Ano);
-            Assert.Equal(dto.IdCliente, response.IdCliente);
-            Assert.Equal(dto.IdTipoVeiculo, response.IdTipoVeiculo);
+            Assert.Equal(output.IdVeiculo, response.IdVeiculo);
+            Assert.Equal(output.IdCliente, response.IdCliente);
+            Assert.Equal(output.Placa, response.Placa);
+            Assert.Equal(output.Modelo, response.Modelo);
+            Assert.Equal(output.Marca, response.Marca);
+            Assert.Equal(output.Ano, response.Ano);
+            Assert.Equal(output.IdTipoVeiculo, response.IdTipoVeiculo);
         }
 
         #endregion
@@ -63,23 +59,23 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task ObterTodosAsync_ComVeiculos_DeveRetornarTodosMapeados()
         {
-            var dtos = new List<VeiculoDTO> { CriarDto(1, "Gol"), CriarDto(2, "Uno") };
-            _serviceMock.Setup(s => s.ObterTodosAsync(_ct)).ReturnsAsync(dtos);
+            var outputs = new List<VeiculoOutput> { CriarOutput(1, "Gol"), CriarOutput(2, "Uno") };
+            _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(outputs);
 
-            var result = await _sut.ObterTodosAsync(_ct);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
             var itens = result.Value!.ToList();
             Assert.Equal(2, itens.Count);
-            AssertMapeado(dtos[0], itens[0]);
-            AssertMapeado(dtos[1], itens[1]);
+            AssertMapeado(outputs[0], itens[0]);
+            AssertMapeado(outputs[1], itens[1]);
         }
 
         [Fact]
         public async Task ObterTodosAsync_SemVeiculos_DeveRetornarOkVazio()
         {
-            _serviceMock.Setup(s => s.ObterTodosAsync(_ct)).ReturnsAsync(new List<VeiculoDTO>());
+            _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(new List<VeiculoOutput>());
 
-            var result = await _sut.ObterTodosAsync(_ct);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
             Assert.Empty(result.Value!);
         }
@@ -91,23 +87,23 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task ObterPorIdAsync_Existente_DeveRetornarOk()
         {
-            var dto = CriarDto();
-            _serviceMock.Setup(s => s.ObterPorIdAsync(1, _ct)).ReturnsAsync(dto);
+            var output = CriarOutput();
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(output);
 
-            var result = await _sut.ObterPorIdAsync(1, _ct);
+            var result = await _sut.ObterPorIdAsync(1, _obterPorIdMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<VeiculoResponse>>(result.Result);
-            AssertMapeado(dto, ok.Value!);
+            AssertMapeado(output, ok.Value!);
         }
 
         [Fact]
         public async Task ObterPorIdAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(99, _ct)).ReturnsAsync((VeiculoDTO?)null);
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync((VeiculoOutput?)null);
 
-            var result = await _sut.ObterPorIdAsync(99, _ct);
+            var result = await _sut.ObterPorIdAsync(99, _obterPorIdMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -117,23 +113,23 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task ObterPorPlacaAsync_Existente_DeveRetornarOk()
         {
-            var dto = CriarDto();
-            _serviceMock.Setup(s => s.ObterPorPlacaAsync("ABC1D23", _ct)).ReturnsAsync(dto);
+            var output = CriarOutput();
+            _obterPorPlacaMock.Setup(u => u.ExecutarAsync("ABC1D23", _ct)).ReturnsAsync(output);
 
-            var result = await _sut.ObterPorPlacaAsync("ABC1D23", _ct);
+            var result = await _sut.ObterPorPlacaAsync("ABC1D23", _obterPorPlacaMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<VeiculoResponse>>(result.Result);
-            AssertMapeado(dto, ok.Value!);
+            AssertMapeado(output, ok.Value!);
         }
 
         [Fact]
         public async Task ObterPorPlacaAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterPorPlacaAsync("ZZZ0Z00", _ct)).ReturnsAsync((VeiculoDTO?)null);
+            _obterPorPlacaMock.Setup(u => u.ExecutarAsync("ZZZ0Z00", _ct)).ReturnsAsync((VeiculoOutput?)null);
 
-            var result = await _sut.ObterPorPlacaAsync("ZZZ0Z00", _ct);
+            var result = await _sut.ObterPorPlacaAsync("ZZZ0Z00", _obterPorPlacaMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -141,24 +137,18 @@ namespace Oficina.Api.Tests.Controllers
         #region AdicionarAsync
 
         [Fact]
-        public async Task AdicionarAsync_DeveEnviarDtoSemIdERetornarCreated()
+        public async Task AdicionarAsync_DeveEnviarInputAoUseCaseERetornarCreated()
         {
             var request = CriarRequest();
-            var retorno = CriarDto(7);
-            _serviceMock.Setup(s => s.AdicionarAsync(It.IsAny<VeiculoDTO>(), _ct)).ReturnsAsync(retorno);
+            var retorno = CriarOutput(7);
+            _cadastrarMock.Setup(u => u.ExecutarAsync(It.IsAny<CadastrarVeiculoInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AdicionarAsync(request, _ct);
+            var result = await _sut.AdicionarAsync(request, _cadastrarMock.Object, _ct);
 
             Assert.Equal(ControllerTestHelpers.LocationPadrao, result.Location);
             AssertMapeado(retorno, result.Value!);
-            _serviceMock.Verify(s => s.AdicionarAsync(
-                It.Is<VeiculoDTO>(d => d.IdVeiculo == 0
-                                    && d.Placa == request.Placa
-                                    && d.Modelo == request.Modelo
-                                    && d.Marca == request.Marca
-                                    && d.Ano == request.Ano
-                                    && d.IdCliente == request.IdCliente
-                                    && d.IdTipoVeiculo == request.IdTipoVeiculo),
+            _cadastrarMock.Verify(u => u.ExecutarAsync(
+                new CadastrarVeiculoInput(request.IdCliente, request.Placa, request.Modelo, request.Marca, request.Ano, request.IdTipoVeiculo),
                 _ct), Times.Once);
             _urlMock.Verify(u => u.Action(It.Is<UrlActionContext>(c => c.Action == nameof(VeiculoController.ObterPorIdAsync))), Times.Once);
         }
@@ -168,29 +158,29 @@ namespace Oficina.Api.Tests.Controllers
         #region AtualizarAsync
 
         [Fact]
-        public async Task AtualizarAsync_Existente_DeveEnviarDtoComIdDaRotaERetornarOk()
+        public async Task AtualizarAsync_Existente_DeveEnviarInputComIdDaRotaERetornarOk()
         {
             var request = CriarRequest();
-            var retorno = CriarDto(3);
-            _serviceMock.Setup(s => s.AtualizarAsync(It.IsAny<VeiculoDTO>(), _ct)).ReturnsAsync(retorno);
+            var retorno = CriarOutput(3);
+            _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarVeiculoInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AtualizarAsync(3, request, _ct);
+            var result = await _sut.AtualizarAsync(3, request, _atualizarMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<VeiculoResponse>>(result.Result);
             AssertMapeado(retorno, ok.Value!);
-            _serviceMock.Verify(s => s.AtualizarAsync(
-                It.Is<VeiculoDTO>(d => d.IdVeiculo == 3 && d.Placa == request.Placa && d.IdCliente == request.IdCliente),
+            _atualizarMock.Verify(u => u.ExecutarAsync(
+                new AtualizarVeiculoInput(3, request.IdCliente, request.Placa, request.Modelo, request.Marca, request.Ano, request.IdTipoVeiculo),
                 _ct), Times.Once);
         }
 
         [Fact]
         public async Task AtualizarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.AtualizarAsync(It.IsAny<VeiculoDTO>(), _ct)).ReturnsAsync((VeiculoDTO?)null);
+            _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarVeiculoInput>(), _ct)).ReturnsAsync((VeiculoOutput?)null);
 
-            var result = await _sut.AtualizarAsync(99, CriarRequest(), _ct);
+            var result = await _sut.AtualizarAsync(99, CriarRequest(), _atualizarMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -198,25 +188,24 @@ namespace Oficina.Api.Tests.Controllers
         #region RemoverAsync
 
         [Fact]
-        public async Task RemoverAsync_Existente_DeveRemoverERetornarNoContent()
+        public async Task RemoverAsync_Existente_DeveRetornarNoContent()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(1, _ct)).ReturnsAsync(CriarDto());
+            _removerMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(true);
 
-            var result = await _sut.RemoverAsync(1, _ct);
+            var result = await _sut.RemoverAsync(1, _removerMock.Object, _ct);
 
             Assert.IsType<NoContent>(result.Result);
-            _serviceMock.Verify(s => s.RemoverAsync(1, _ct), Times.Once);
+            _removerMock.Verify(u => u.ExecutarAsync(1, _ct), Times.Once);
         }
 
         [Fact]
-        public async Task RemoverAsync_Inexistente_DeveRetornarNotFoundENaoRemover()
+        public async Task RemoverAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(99, _ct)).ReturnsAsync((VeiculoDTO?)null);
+            _removerMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync(false);
 
-            var result = await _sut.RemoverAsync(99, _ct);
+            var result = await _sut.RemoverAsync(99, _removerMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
-            _serviceMock.Verify(s => s.RemoverAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
