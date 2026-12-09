@@ -5,6 +5,8 @@ using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 using Oficina.Application.UseCases.Clientes;
 using Oficina.Application.UseCases.Clientes.Interfaces;
+using Oficina.Application.UseCases.Veiculos;
+using Oficina.Application.UseCases.Veiculos.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
 using Oficina.Infrastructure.Repositories;
@@ -31,12 +33,17 @@ public static class DependencyInjectionExtensions
         .AddScoped<IObterClientePorDocumentoUseCase, ObterClientePorDocumentoUseCase>()
         .AddScoped<IListarClientesUseCase, ListarClientesUseCase>()
         .AddScoped<IRemoverClienteUseCase, RemoverClienteUseCase>()
+        .AddScoped<ICadastrarVeiculoUseCase, CadastrarVeiculoUseCase>()
+        .AddScoped<IAtualizarVeiculoUseCase, AtualizarVeiculoUseCase>()
+        .AddScoped<IObterVeiculoPorIdUseCase, ObterVeiculoPorIdUseCase>()
+        .AddScoped<IObterVeiculoPorPlacaUseCase, ObterVeiculoPorPlacaUseCase>()
+        .AddScoped<IListarVeiculosUseCase, ListarVeiculosUseCase>()
+        .AddScoped<IRemoverVeiculoUseCase, RemoverVeiculoUseCase>()
         .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
         .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
         .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IVeiculoService, VeiculoService>()
         .AddScoped<IInsumoService, InsumoService>()
         .AddScoped<IServicoService, ServicoService>()
         .AddScoped<IColaboradorService, ColaboradorService>()
