@@ -22,7 +22,7 @@ O `docker-compose.yml` sobe dois serviços:
 | Serviço | Imagem | Porta (host) | Descrição |
 |---|---|---|---|
 | `api` | `oficina-api:latest` (build de `Oficina.Api/Dockerfile`) | `8080` | Web API |
-| `postgres` | `postgres:17-alpine` | `5432` | Banco de dados (volume `postgres-data`) |
+| `postgres` | `postgres:19-alpine` | `5432` | Banco de dados (volume `postgres-data`) |
 
 A API só inicia depois que o PostgreSQL estiver saudável (healthcheck com `pg_isready`) e recebe a connection string via variável de ambiente `ConnectionStrings__DefaultConnection`.
 
@@ -56,6 +56,8 @@ docker compose up -d --build
 ```
 
 > As senhas dos usuários são gravadas como hash PBKDF2-SHA256 (o seed em `013_insert_inicial.sql` já traz os hashes, com a senha em texto num comentário). Um volume criado antes dessa mudança ainda tem as senhas em texto puro e **o login falha** até recriar o volume com os comandos acima.
+
+> O banco usa `postgres:19-alpine` (antes `17-alpine`). Os arquivos de dados não são compatíveis entre versões major: num volume antigo o Postgres 19 cria um cluster novo e vazio, sem os dados anteriores. Recrie o volume com os comandos acima para rodar os scripts de init novamente.
 
 ### Segredos
 
@@ -214,7 +216,7 @@ Os testes em `Oficina.IntegrationTests` sobem a API em memória (`WebApplication
 
 Como funciona:
 
-1. No início da execução, um container `postgres:17-alpine` é criado e os scripts de [`database/init`](database/init/README.md) são executados — o schema dos testes é o mesmo do `docker-compose`.
+1. No início da execução, um container `postgres:19-alpine` é criado e os scripts de [`database/init`](database/init/README.md) são executados — o schema dos testes é o mesmo do `docker-compose`.
 2. Antes de cada cenário, o [Respawn](https://github.com/jbogard/Respawn) apaga os dados de todas as tabelas (o schema é mantido).
 3. Ao final, o container é removido. Nada é gravado no banco do `docker-compose`.
 
