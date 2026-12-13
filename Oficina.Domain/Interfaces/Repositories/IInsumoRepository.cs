@@ -10,10 +10,10 @@ namespace Oficina.Domain.Interfaces.Repositories
         Task <Insumo>AdicionarAsync(Insumo insumo, CancellationToken cancellationToken = default);
         Task AtualizarAsync(Insumo insumo, CancellationToken cancellationToken = default);
         Task RemoverAsync(int idInsumo, CancellationToken cancellationToken = default);
-        Task AdicionarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
-        Task RetirarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
-        Task AdicionarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
-        Task RetirarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
+        Task <Insumo>AdicionarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
+        Task <Insumo>RetirarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
+        Task <Insumo>AdicionarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
+        Task <Insumo>RetirarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default);
         Task<int> ObterQuantidadeEstoqueAsync(int idInsumo, CancellationToken cancellationToken = default);
         Task<int> ObterQuantidadeDisponivelAsync(int idInsumo, CancellationToken cancellationToken = default);
         Task<int> ObterQuantidadeReservadaAsync(int idInsumo, CancellationToken cancellationToken = default);
