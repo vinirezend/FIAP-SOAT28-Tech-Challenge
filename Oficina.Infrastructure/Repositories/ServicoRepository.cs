@@ -74,7 +74,7 @@ namespace Oficina.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<Servico>?> PesquisarAsync(string? termo, CancellationToken cancellationToken = default)
         {
-            const string sql = $"SELECT * FROM servico WHERE nome ILIKE @Termo OR descricao ILIKE @Termo";
+            const string sql = $"SELECT * FROM servico WHERE unaccent(nome) ILIKE unaccent(@Termo) OR unaccent(descricao) ILIKE unaccent(@Termo)";
 
             var rows = await QueryAsync<ServicoRow>(sql, new { Termo = $"%{termo}%" }, cancellationToken);
 

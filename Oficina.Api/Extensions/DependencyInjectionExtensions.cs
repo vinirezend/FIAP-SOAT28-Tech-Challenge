@@ -5,6 +5,8 @@ using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.UseCases.Acompanhamento.Interfaces;
 using Oficina.Application.UseCases.Clientes;
 using Oficina.Application.UseCases.Clientes.Interfaces;
+using Oficina.Application.UseCases.Insumos;
+using Oficina.Application.UseCases.Insumos.Interfaces;
 using Oficina.Application.UseCases.Veiculos;
 using Oficina.Application.UseCases.Veiculos.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
@@ -39,12 +41,21 @@ public static class DependencyInjectionExtensions
         .AddScoped<IObterVeiculoPorPlacaUseCase, ObterVeiculoPorPlacaUseCase>()
         .AddScoped<IListarVeiculosUseCase, ListarVeiculosUseCase>()
         .AddScoped<IRemoverVeiculoUseCase, RemoverVeiculoUseCase>()
+        .AddScoped<ICadastrarInsumoUseCase, CadastrarInsumoUseCase>()
+        .AddScoped<IAtualizarInsumoUseCase, AtualizarInsumoUseCase>()
+        .AddScoped<IObterInsumoPorIdUseCase, ObterInsumoPorIdUseCase>()
+        .AddScoped<IListarInsumosUseCase, ListarInsumosUseCase>()
+        .AddScoped<IPesquisarInsumosUseCase, PesquisarInsumosUseCase>()
+        .AddScoped<IRemoverInsumoUseCase, RemoverInsumoUseCase>()
+        .AddScoped<IAdicionarEstoqueInsumoUseCase, AdicionarEstoqueInsumoUseCase>()
+        .AddScoped<IRetirarEstoqueInsumoUseCase, RetirarEstoqueInsumoUseCase>()
+        .AddScoped<IAdicionarReservaInsumoUseCase, AdicionarReservaInsumoUseCase>()
+        .AddScoped<IRetirarReservaInsumoUseCase, RetirarReservaInsumoUseCase>()
         .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
         .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
         .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IInsumoService, InsumoService>()
         .AddScoped<IServicoService, ServicoService>()
         .AddScoped<IColaboradorService, ColaboradorService>()
         .AddScoped<IStatusService, StatusService>()
