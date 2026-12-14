@@ -91,7 +91,7 @@ namespace Oficina.Infrastructure.Repositories
 
         public async Task<IReadOnlyList<Insumo>?> PesquisarAsync(string? termo, CancellationToken cancellationToken = default)
         {
-            const string sql = $"SELECT * FROM insumo WHERE nome ILIKE @Termo OR descricao ILIKE @Termo";
+            const string sql = $"SELECT * FROM insumo WHERE unaccent(nome) ILIKE unaccent(@Termo) OR unaccent(descricao) ILIKE unaccent(@Termo)";
 
             var rows = await QueryAsync<InsumoRow>(sql, new { Termo = $"%{termo}%" }, cancellationToken);
 
@@ -142,58 +142,102 @@ namespace Oficina.Infrastructure.Repositories
             return await QueryFirstOrDefaultAsync<int>(sql, new { idInsumo }, cancellationToken);
         }
 
-        public async Task AdicionarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
+        public async Task<Insumo> AdicionarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
         {
             string sql = @"UPDATE insumo
                                     SET quantidade_estoque = quantidade_estoque + @quantidade
-                                    WHERE id_insumo = @idInsumo;";
+                                    WHERE id_insumo = @idInsumo
+                                    RETURNING *;";
 
-            var retorno = await ExecuteAsync(sql, new { idInsumo, quantidade }, cancellationToken);
+            var retorno = await QueryFirstOrDefaultAsync<InsumoRow>(sql, new { idInsumo, quantidade }, cancellationToken);
 
-            if (retorno == 0)
+            if (retorno == null)
                 throw new BusinessException("Insumo não localizado.");
+
+            return Insumo.Reconstituir(
+                retorno.IdInsumo,
+                retorno.Nome,
+                retorno.Descricao,
+                retorno.ValorUnitario,
+                retorno.Ativo,
+                retorno.QuantidadeEstoque,
+                retorno.QuantidadeReservada
+            );
         }
 
-        public async Task RetirarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
+        public async Task<Insumo> RetirarEstoqueAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
         {
             string sql = @"UPDATE insumo
                                 SET quantidade_estoque = quantidade_estoque - @quantidade
                                 WHERE id_insumo = @idInsumo
-                                    AND quantidade_estoque - quantidade_reservada >= @quantidade;";
+                                    AND quantidade_estoque - quantidade_reservada >= @quantidade
+                                RETURNING *;";
 
-            var retorno = await ExecuteAsync(sql, new { idInsumo, quantidade }, cancellationToken);
+            var retorno = await QueryFirstOrDefaultAsync<InsumoRow>(sql, new { idInsumo, quantidade }, cancellationToken);
 
-            if (retorno == 0)
+            if (retorno == null)
                 throw new BusinessException(
                     "Insumo não localizado ou quantidade disponível insuficiente em estoque.");
+
+            return Insumo.Reconstituir(
+                retorno.IdInsumo,
+                retorno.Nome,
+                retorno.Descricao,
+                retorno.ValorUnitario,
+                retorno.Ativo,
+                retorno.QuantidadeEstoque,
+                retorno.QuantidadeReservada
+            );
         }
 
-        public async Task AdicionarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
+        public async Task<Insumo> AdicionarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
         {
             string sql = @"UPDATE insumo
                                     SET quantidade_reservada = quantidade_reservada + @quantidade
                                     WHERE id_insumo = @idInsumo
-                                      AND quantidade_estoque - quantidade_reservada >= @quantidade;";
+                                      AND quantidade_estoque - quantidade_reservada >= @quantidade
+                                RETURNING *;";
 
-            var retorno = await ExecuteAsync(sql, new { idInsumo, quantidade }, cancellationToken);
+            var retorno = await QueryFirstOrDefaultAsync<InsumoRow>(sql, new { idInsumo, quantidade }, cancellationToken);
 
-            if (retorno == 0)
+            if (retorno == null)
                 throw new BusinessException(
                     "Insumo não localizado ou quantidade disponível insuficiente para reserva.");
+
+            return Insumo.Reconstituir(
+                retorno.IdInsumo,
+                retorno.Nome,
+                retorno.Descricao,
+                retorno.ValorUnitario,
+                retorno.Ativo,
+                retorno.QuantidadeEstoque,
+                retorno.QuantidadeReservada
+            );
         }
 
-        public async Task RetirarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
+        public async Task<Insumo> RetirarReservaAsync(int idInsumo, int quantidade, CancellationToken cancellationToken = default)
         {
             string sql = @"UPDATE insumo
                                     SET quantidade_reservada = quantidade_reservada - @quantidade
                                     WHERE id_insumo = @idInsumo
-                                      AND quantidade_reservada >= @quantidade;";
+                                      AND quantidade_reservada >= @quantidade
+                                RETURNING *;";
 
-            var retorno = await ExecuteAsync(sql, new { idInsumo, quantidade }, cancellationToken);
+            var retorno = await QueryFirstOrDefaultAsync<InsumoRow>(sql, new { idInsumo, quantidade }, cancellationToken);
 
-            if (retorno == 0)
+            if (retorno == null)
                 throw new BusinessException(
                     "Insumo não localizado ou quantidade reservada insuficiente para retirada.");
+
+            return Insumo.Reconstituir(
+                retorno.IdInsumo,
+                retorno.Nome,
+                retorno.Descricao,
+                retorno.ValorUnitario,
+                retorno.Ativo,
+                retorno.QuantidadeEstoque,
+                retorno.QuantidadeReservada
+            );
         }
     }
 }
