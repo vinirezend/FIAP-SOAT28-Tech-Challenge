@@ -66,9 +66,18 @@ jobs:
       - name: Build
         run: dotnet build Oficina.slnx --configuration Release
 
-      - name: Testes com cobertura
+      # - name: Testes com cobertura
+      #   run: >
+      #     dotnet test Oficina.slnx
+      #     --configuration Release
+      #     --no-build
+      #     --collect:"XPlat Code Coverage"
+      #     --
+      #     DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
+      - name: Testes unitários com cobertura
         run: >
-          dotnet test Oficina.slnx
+          dotnet test Oficina.Tests/Oficina.Tests.csproj
           --configuration Release
           --no-build
           --collect:"XPlat Code Coverage"
