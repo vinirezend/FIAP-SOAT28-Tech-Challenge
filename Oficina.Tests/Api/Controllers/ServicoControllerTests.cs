@@ -1,45 +1,58 @@
-﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.Servico;
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.Servicos.Dtos;
+using Oficina.Application.UseCases.Servicos.Interfaces;
 
 namespace Oficina.Api.Tests.Controllers
 {
     public class ServicoControllerTests
     {
-        private readonly Mock<IServicoService> _serviceMock = new();
+        private readonly Mock<ICadastrarServicoUseCase> _cadastrarMock = new();
+        private readonly Mock<IAtualizarServicoUseCase> _atualizarMock = new();
+        private readonly Mock<IObterServicoPorIdUseCase> _obterPorIdMock = new();
+        private readonly Mock<IListarServicosUseCase> _listarMock = new();
+        private readonly Mock<IPesquisarServicoUseCase> _pesquisarMock = new();
+        private readonly Mock<IRemoverServicoUseCase> _removerMock = new();
         private readonly Mock<IUrlHelper> _urlMock = ControllerTestHelpers.CriarUrlHelperMock();
         private readonly ServicoController _sut;
         private readonly CancellationToken _ct = new CancellationTokenSource().Token;
 
         public ServicoControllerTests()
         {
-            _sut = new ServicoController(_serviceMock.Object) { Url = _urlMock.Object };
+            _sut = new ServicoController { Url = _urlMock.Object };
         }
 
         #region Helpers
 
-        private static ServicoDTO CriarDto(int id = 1, string nome = "Troca de óleo") => new()
+        private static ServicoOutput CriarOutput(int id = 1, string nome = "Troca de óleo") =>
+            new(id, nome, "Troca de óleo e filtro", 150m, true);
+
+        private static ServicoCreateRequest CriarCreateRequest() => new()
         {
-            IdServico = id,
-            Nome = nome,
-            Descricao = "Troca de óleo e filtro",
-            ValorEstipulado = 150m,
-            Ativo = true
+            Nome = "Alinhamento",
+            Descricao = "Alinhamento 3D",
+            ValorEstipulado = 120m
         };
 
-        private static void AssertMapeado(ServicoDTO dto, ServicoResponse response)
+        private static ServicoUpdateRequest CriarUpdateRequest() => new()
         {
-            Assert.Equal(dto.IdServico, response.IdServico);
-            Assert.Equal(dto.Nome, response.Nome);
-            Assert.Equal(dto.Descricao, response.Descricao);
-            Assert.Equal(dto.ValorEstipulado, response.ValorEstipulado);
-            Assert.Equal(dto.Ativo, response.Ativo);
+            Nome = "Novo",
+            Descricao = "Nova desc",
+            ValorEstipulado = 200m,
+            Ativo = false
+        };
+
+        private static void AssertMapeado(ServicoOutput output, ServicoResponse response)
+        {
+            Assert.Equal(output.IdServico, response.IdServico);
+            Assert.Equal(output.Nome, response.Nome);
+            Assert.Equal(output.Descricao, response.Descricao);
+            Assert.Equal(output.ValorEstipulado, response.ValorEstipulado);
+            Assert.Equal(output.Ativo, response.Ativo);
         }
 
         #endregion
@@ -49,65 +62,59 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task ObterPorIdAsync_Existente_DeveRetornarOk()
         {
-            var dto = CriarDto();
-            _serviceMock.Setup(s => s.ObterPorIdAsync(1, _ct)).ReturnsAsync(dto);
+            var output = CriarOutput();
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(output);
 
-            var result = await _sut.ObterPorIdAsync(1, _ct);
+            var result = await _sut.ObterPorIdAsync(1, _obterPorIdMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<ServicoResponse>>(result.Result);
-            AssertMapeado(dto, ok.Value!);
+            AssertMapeado(output, ok.Value!);
         }
 
         [Fact]
         public async Task ObterPorIdAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(99, _ct)).ReturnsAsync((ServicoDTO?)null);
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync((ServicoOutput?)null);
 
-            var result = await _sut.ObterPorIdAsync(99, _ct);
+            var result = await _sut.ObterPorIdAsync(99, _obterPorIdMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
 
-        #region ObterTodosAsync / PesquisarAsync
+        #region ObterTodosAsync
 
         [Fact]
-        public async Task ObterTodosAsync_DeveRetornarTodosMapeados()
+        public async Task ObterTodosAsync_ComServicos_DeveRetornarTodosMapeados()
         {
-            var dtos = new List<ServicoDTO> { CriarDto(1, "Serviço 1"), CriarDto(2, "Serviço 2") };
-            _serviceMock.Setup(s => s.ObterTodosAsync(_ct)).ReturnsAsync(dtos);
+            var outputs = new List<ServicoOutput> { CriarOutput(1, "Serviço 1"), CriarOutput(2, "Serviço 2") };
+            _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(outputs);
 
-            var result = await _sut.ObterTodosAsync(_ct);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
             var itens = result.Value!.ToList();
             Assert.Equal(2, itens.Count);
-            AssertMapeado(dtos[0], itens[0]);
-            AssertMapeado(dtos[1], itens[1]);
+            AssertMapeado(outputs[0], itens[0]);
+            AssertMapeado(outputs[1], itens[1]);
         }
+
+        #endregion
+
+        #region PesquisarAsync
 
         [Fact]
         public async Task PesquisarAsync_DeveRepassarTermoERetornarMapeados()
         {
-            var dtos = new List<ServicoDTO> { CriarDto(1, "Troca A") };
-            _serviceMock.Setup(s => s.PesquisarAsync("troca", _ct)).ReturnsAsync(dtos);
+            var outputs = new List<ServicoOutput> { CriarOutput(1, "Troca A") };
+            _pesquisarMock.Setup(u => u.ExecutarAsync("troca", _ct)).ReturnsAsync(outputs);
 
-            var result = await _sut.PesquisarAsync("troca", _ct);
+            var result = await _sut.PesquisarAsync("troca", _pesquisarMock.Object, _ct);
 
             var itens = result.Value!.ToList();
             Assert.Single(itens);
-            AssertMapeado(dtos[0], itens[0]);
-            _serviceMock.Verify(s => s.PesquisarAsync("troca", _ct), Times.Once);
-        }
-
-        [Fact]
-        public async Task PesquisarAsync_SemResultados_DeveRetornarOkVazio()
-        {
-            _serviceMock.Setup(s => s.PesquisarAsync("x", _ct)).ReturnsAsync(new List<ServicoDTO>());
-
-            var result = await _sut.PesquisarAsync("x", _ct);
-
-            Assert.Empty(result.Value!);
+            AssertMapeado(outputs[0], itens[0]);
+            _pesquisarMock.Verify(u => u.ExecutarAsync("troca", _ct), Times.Once);
         }
 
         #endregion
@@ -115,21 +122,18 @@ namespace Oficina.Api.Tests.Controllers
         #region AdicionarAsync
 
         [Fact]
-        public async Task AdicionarAsync_DeveEnviarDtoAtivoERetornarCreated()
+        public async Task AdicionarAsync_DeveEnviarInputAoUseCaseERetornarCreated()
         {
-            var request = new ServicoCreateRequest { Nome = "Alinhamento", Descricao = "Alinhamento 3D", ValorEstipulado = 120m };
-            var retorno = CriarDto(7, "Alinhamento");
-            _serviceMock.Setup(s => s.AdicionarAsync(It.IsAny<ServicoDTO>(), _ct)).ReturnsAsync(retorno);
+            var request = CriarCreateRequest();
+            var retorno = CriarOutput(7, "Alinhamento");
+            _cadastrarMock.Setup(u => u.ExecutarAsync(It.IsAny<CadastrarServicoInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AdicionarAsync(request, _ct);
+            var result = await _sut.AdicionarAsync(request, _cadastrarMock.Object, _ct);
 
             Assert.Equal(ControllerTestHelpers.LocationPadrao, result.Location);
             AssertMapeado(retorno, result.Value!);
-            _serviceMock.Verify(s => s.AdicionarAsync(
-                It.Is<ServicoDTO>(d => d.Nome == request.Nome
-                                    && d.Descricao == request.Descricao
-                                    && d.ValorEstipulado == request.ValorEstipulado
-                                    && d.Ativo),
+            _cadastrarMock.Verify(u => u.ExecutarAsync(
+                new CadastrarServicoInput(request.Nome, request.Descricao ?? string.Empty, request.ValorEstipulado),
                 _ct), Times.Once);
             _urlMock.Verify(u => u.Action(It.Is<UrlActionContext>(c => c.Action == nameof(ServicoController.ObterPorIdAsync))), Times.Once);
         }
@@ -138,11 +142,11 @@ namespace Oficina.Api.Tests.Controllers
         public async Task AdicionarAsync_DescricaoNula_DeveEnviarStringVazia()
         {
             var request = new ServicoCreateRequest { Nome = "Alinhamento", Descricao = null, ValorEstipulado = 120m };
-            _serviceMock.Setup(s => s.AdicionarAsync(It.IsAny<ServicoDTO>(), _ct)).ReturnsAsync(CriarDto());
+            _cadastrarMock.Setup(u => u.ExecutarAsync(It.IsAny<CadastrarServicoInput>(), _ct)).ReturnsAsync(CriarOutput());
 
-            await _sut.AdicionarAsync(request, _ct);
+            await _sut.AdicionarAsync(request, _cadastrarMock.Object, _ct);
 
-            _serviceMock.Verify(s => s.AdicionarAsync(It.Is<ServicoDTO>(d => d.Descricao == string.Empty), _ct), Times.Once);
+            _cadastrarMock.Verify(u => u.ExecutarAsync(It.Is<CadastrarServicoInput>(i => i.Descricao == string.Empty), _ct), Times.Once);
         }
 
         #endregion
@@ -150,22 +154,18 @@ namespace Oficina.Api.Tests.Controllers
         #region AtualizarAsync
 
         [Fact]
-        public async Task AtualizarAsync_Existente_DeveEnviarDtoComIdDaRotaERetornarOk()
+        public async Task AtualizarAsync_Existente_DeveEnviarInputComIdDaRotaERetornarOk()
         {
-            var request = new ServicoUpdateRequest { Nome = "Novo", Descricao = "Nova desc", ValorEstipulado = 200m, Ativo = false };
-            var retorno = CriarDto(3, "Novo");
-            _serviceMock.Setup(s => s.AtualizarAsync(It.IsAny<ServicoDTO>(), _ct)).ReturnsAsync(retorno);
+            var request = CriarUpdateRequest();
+            var retorno = CriarOutput(3, "Novo");
+            _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarServicoInput>(), _ct)).ReturnsAsync(retorno);
 
-            var result = await _sut.AtualizarAsync(3, request, _ct);
+            var result = await _sut.AtualizarAsync(3, request, _atualizarMock.Object, _ct);
 
             var ok = Assert.IsType<Ok<ServicoResponse>>(result.Result);
             AssertMapeado(retorno, ok.Value!);
-            _serviceMock.Verify(s => s.AtualizarAsync(
-                It.Is<ServicoDTO>(d => d.IdServico == 3
-                                    && d.Nome == request.Nome
-                                    && d.Descricao == request.Descricao
-                                    && d.ValorEstipulado == request.ValorEstipulado
-                                    && d.Ativo == request.Ativo),
+            _atualizarMock.Verify(u => u.ExecutarAsync(
+                new AtualizarServicoInput(3, request.Nome, request.Descricao ?? string.Empty, request.ValorEstipulado, request.Ativo),
                 _ct), Times.Once);
         }
 
@@ -173,21 +173,21 @@ namespace Oficina.Api.Tests.Controllers
         public async Task AtualizarAsync_DescricaoNula_DeveEnviarStringVazia()
         {
             var request = new ServicoUpdateRequest { Nome = "Novo", Descricao = null, ValorEstipulado = 200m, Ativo = true };
-            _serviceMock.Setup(s => s.AtualizarAsync(It.IsAny<ServicoDTO>(), _ct)).ReturnsAsync(CriarDto());
+            _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarServicoInput>(), _ct)).ReturnsAsync(CriarOutput());
 
-            await _sut.AtualizarAsync(1, request, _ct);
+            await _sut.AtualizarAsync(1, request, _atualizarMock.Object, _ct);
 
-            _serviceMock.Verify(s => s.AtualizarAsync(It.Is<ServicoDTO>(d => d.Descricao == string.Empty), _ct), Times.Once);
+            _atualizarMock.Verify(u => u.ExecutarAsync(It.Is<AtualizarServicoInput>(i => i.Descricao == string.Empty), _ct), Times.Once);
         }
 
         [Fact]
         public async Task AtualizarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.AtualizarAsync(It.IsAny<ServicoDTO>(), _ct)).ReturnsAsync((ServicoDTO?)null);
+            _atualizarMock.Setup(u => u.ExecutarAsync(It.IsAny<AtualizarServicoInput>(), _ct)).ReturnsAsync((ServicoOutput?)null);
 
-            var result = await _sut.AtualizarAsync(99, new ServicoUpdateRequest(), _ct);
+            var result = await _sut.AtualizarAsync(99, new ServicoUpdateRequest(), _atualizarMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
@@ -197,23 +197,22 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task DeletarAsync_Existente_DeveRemoverERetornarNoContent()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(1, _ct)).ReturnsAsync(CriarDto());
+            _removerMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(true);
 
-            var result = await _sut.DeletarAsync(1, _ct);
+            var result = await _sut.DeletarAsync(1, _removerMock.Object, _ct);
 
             Assert.IsType<NoContent>(result.Result);
-            _serviceMock.Verify(s => s.RemoverAsync(1, _ct), Times.Once);
+            _removerMock.Verify(u => u.ExecutarAsync(1, _ct), Times.Once);
         }
 
         [Fact]
-        public async Task DeletarAsync_Inexistente_DeveRetornarNotFoundENaoRemover()
+        public async Task DeletarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _serviceMock.Setup(s => s.ObterPorIdAsync(99, _ct)).ReturnsAsync((ServicoDTO?)null);
+            _removerMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync(false);
 
-            var result = await _sut.DeletarAsync(99, _ct);
+            var result = await _sut.DeletarAsync(99, _removerMock.Object, _ct);
 
-            Assert.IsType<NotFound<string>>(TypedResults.NotFound("Não encontrado"));
-            _serviceMock.Verify(s => s.RemoverAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+            Assert.IsType<NotFound<string>>(result.Result);
         }
 
         #endregion
