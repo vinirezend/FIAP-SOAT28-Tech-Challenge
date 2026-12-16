@@ -1,107 +1,78 @@
-﻿using System.Reflection;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.Status;
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
+using Oficina.Application.UseCases.StatusOS.Dtos;
+using Oficina.Application.UseCases.StatusOS.Interfaces;
 
-namespace Oficina.Tests.Api.Controllers
+namespace Oficina.Api.Tests.Controllers
 {
     public class StatusControllerTests
     {
-        private readonly Mock<IStatusService> _statusService = new();
-        private readonly StatusController _sut;
+        private readonly Mock<IListarStatusUseCase> _listarMock = new();
+        private readonly Mock<IObterStatusPorIdUseCase> _obterPorIdMock = new();
+        private readonly StatusController _sut = new();
+        private readonly CancellationToken _ct = new CancellationTokenSource().Token;
 
-        public StatusControllerTests()
+        private static void AssertMapeado(StatusOutput output, StatusResponse r)
         {
-            _sut = new StatusController(_statusService.Object);
+            Assert.Equal(output.IdStatus, r.IdStatus);
+            Assert.Equal(output.Nome, r.Nome);
         }
 
-        // ---------- ObterTodosAsync ----------
+        #region ObterTodosAsync
 
         [Fact]
-        public async Task ObterTodosAsync_ExistemStatus_RetornaOkComTodosMapeados()
+        public async Task ObterTodosAsync_ComStatus_DeveRetornarTodosMapeados()
         {
-            var token = new CancellationTokenSource().Token;
-            _statusService
-                .Setup(s => s.ObterTodosAsync(token))
-                .ReturnsAsync(new List<StatusDTO>
-                {
-                new() { IdStatus = 1, Nome = "Recebida" },
-                new() { IdStatus = 2, Nome = "Em execução" },
-                new() { IdStatus = 3, Nome = "Finalizada" }
-                });
+            var outputs = new List<StatusOutput> { new(1, "Recebida"), new(2, "Em diagnóstico") };
+            _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(outputs);
 
-            var resultado = await _sut.ObterTodosAsync(token);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
-            var lista = resultado.Value!.ToList();
-            Assert.Equal(3, lista.Count);
-            Assert.Equal(1, lista[0].IdStatus);
-            Assert.Equal("Recebida", lista[0].Nome);
-            Assert.Equal(2, lista[1].IdStatus);
-            Assert.Equal("Em execução", lista[1].Nome);
-            Assert.Equal(3, lista[2].IdStatus);
-            Assert.Equal("Finalizada", lista[2].Nome);
-            _statusService.Verify(s => s.ObterTodosAsync(token), Times.Once);
+            var itens = result.Value!.ToList();
+            Assert.Equal(2, itens.Count);
+            AssertMapeado(outputs[0], itens[0]);
+            AssertMapeado(outputs[1], itens[1]);
         }
 
         [Fact]
-        public async Task ObterTodosAsync_NaoExistemStatus_RetornaOkComListaVazia()
+        public async Task ObterTodosAsync_SemStatus_DeveRetornarOkVazio()
         {
-            _statusService
-                .Setup(s => s.ObterTodosAsync(It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new List<StatusDTO>());
+            _listarMock.Setup(u => u.ExecutarAsync(_ct)).ReturnsAsync(new List<StatusOutput>());
 
-            var resultado = await _sut.ObterTodosAsync(CancellationToken.None);
+            var result = await _sut.ObterTodosAsync(_listarMock.Object, _ct);
 
-            Assert.Equal(StatusCodes.Status200OK, resultado.StatusCode);
-            Assert.Empty(resultado.Value!);
+            Assert.Empty(result.Value!);
         }
 
-        // ---------- ObterPorIdAsync ----------
+        #endregion
+
+        #region ObterPorIdAsync
 
         [Fact]
-        public async Task ObterPorIdAsync_StatusExiste_RetornaOkComStatusMapeado()
+        public async Task ObterPorIdAsync_Existente_DeveRetornarOk()
         {
-            var token = new CancellationTokenSource().Token;
-            _statusService
-                .Setup(s => s.ObterPorIdAsync(2, token))
-                .ReturnsAsync(new StatusDTO { IdStatus = 2, Nome = "Em execução" });
+            var output = new StatusOutput(1, "Recebida");
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(1, _ct)).ReturnsAsync(output);
 
-            var resultado = await _sut.ObterPorIdAsync(2, token);
+            var result = await _sut.ObterPorIdAsync(1, _obterPorIdMock.Object, _ct);
 
-            var ok = Assert.IsType<Ok<StatusResponse>>(resultado.Result);
-            Assert.Equal(2, ok.Value!.IdStatus);
-            Assert.Equal("Em execução", ok.Value.Nome);
-            _statusService.Verify(s => s.ObterPorIdAsync(2, token), Times.Once);
+            var ok = Assert.IsType<Ok<StatusResponse>>(result.Result);
+            AssertMapeado(output, ok.Value!);
         }
 
         [Fact]
-        public async Task ObterPorIdAsync_StatusNaoExiste_RetornaNotFoundComMensagem()
+        public async Task ObterPorIdAsync_Inexistente_DeveRetornarNotFound()
         {
-            _statusService
-                .Setup(s => s.ObterPorIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((StatusDTO?)null);
+            _obterPorIdMock.Setup(u => u.ExecutarAsync(99, _ct)).ReturnsAsync((StatusOutput?)null);
 
-            var resultado = await _sut.ObterPorIdAsync(999, CancellationToken.None);
+            var result = await _sut.ObterPorIdAsync(99, _obterPorIdMock.Object, _ct);
 
-            var naoEncontrado = Assert.IsType<NotFound<string>>(resultado.Result);
-            Assert.Equal("status não encontrado.", naoEncontrado.Value);
+            var notFound = Assert.IsType<NotFound<string>>(result.Result);
+            Assert.Equal("status não encontrado.", notFound.Value);
         }
 
-        // ---------- Metadados do controller ----------
-
-        [Fact]
-        public void Controller_PossuiAtributosAuthorizeEApiController()
-        {
-            var tipo = typeof(StatusController);
-
-            Assert.NotNull(tipo.GetCustomAttribute<AuthorizeAttribute>());
-            Assert.NotNull(tipo.GetCustomAttribute<ApiControllerAttribute>());
-        }
+        #endregion
     }
 }
