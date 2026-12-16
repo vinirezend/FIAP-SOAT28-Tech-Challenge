@@ -70,7 +70,6 @@ public static class DependencyInjectionExtensions
         .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IServicoService, ServicoService>()
         .AddScoped<IStatusService, StatusService>()
         .AddScoped<IOrdemServicoService, OrdemServicoService>()
         .AddScoped<IOrcamentoService, OrcamentoService>()
