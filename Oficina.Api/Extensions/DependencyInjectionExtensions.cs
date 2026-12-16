@@ -9,6 +9,8 @@ using Oficina.Application.UseCases.Insumos;
 using Oficina.Application.UseCases.Insumos.Interfaces;
 using Oficina.Application.UseCases.Colaboradores;
 using Oficina.Application.UseCases.Colaboradores.Interfaces;
+using Oficina.Application.UseCases.StatusOS;
+using Oficina.Application.UseCases.StatusOS.Interfaces;
 using Oficina.Application.UseCases.Veiculos;
 using Oficina.Application.UseCases.Veiculos.Interfaces;
 using Oficina.Application.UseCases.Servicos;
@@ -68,10 +70,11 @@ public static class DependencyInjectionExtensions
         .AddScoped<IObterServicoPorIdUseCase, ObterServicoPorIdUseCase>()
         .AddScoped<IListarServicosUseCase, ListarServicosUseCase>()
         .AddScoped<IPesquisarServicoUseCase, PesquisarServicoUseCase>()
-        .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>();
+        .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>()
+        .AddScoped<IListarStatusUseCase, ListarStatusUseCase>()
+        .AddScoped<IObterStatusPorIdUseCase, ObterStatusPorIdUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IStatusService, StatusService>()
         .AddScoped<IOrdemServicoService, OrdemServicoService>()
         .AddScoped<IOrcamentoService, OrcamentoService>()
         .AddScoped<IEnvioLinkAssinadoService, EnvioLinkAssinadoService>();
