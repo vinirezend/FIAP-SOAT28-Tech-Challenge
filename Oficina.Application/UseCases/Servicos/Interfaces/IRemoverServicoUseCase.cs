@@ -2,5 +2,6 @@ namespace Oficina.Application.UseCases.Servicos.Interfaces;
 
 public interface IRemoverServicoUseCase
 {
-    Task ExecutarAsync(int idServico, CancellationToken cancellationToken = default);
+    /// <returns><c>true</c> se o serviço foi removido; <c>false</c> se ele não existir.</returns>
+    Task<bool> ExecutarAsync(int idServico, CancellationToken cancellationToken = default);
 }
