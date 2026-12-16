@@ -37,7 +37,7 @@ namespace Oficina.Infrastructure.Repositories
             }
             catch (PostgresException ex) when (ex.SqlState is "23505")
             {
-                throw new BusinessException("Ja existe um veiculo com essa placa.");
+                throw new BusinessException("Já existe um veículo com essa placa.");
             }catch (PostgresException ex) when (ex.SqlState is "23503")
             {
                 throw new BusinessException("Cliente não encontrado.");
@@ -62,7 +62,7 @@ namespace Oficina.Infrastructure.Repositories
             }
             catch (PostgresException ex) when (ex.SqlState is "23505")
             {
-                throw new BusinessException("Ja existe um veiculo com essa placa.");
+                throw new BusinessException("Já existe um veículo com essa placa.");
             }catch (PostgresException ex) when (ex.SqlState is "23503")
             {
                 throw new BusinessException("Cliente não encontrado.");

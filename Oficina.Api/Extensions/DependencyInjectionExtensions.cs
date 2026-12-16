@@ -57,6 +57,7 @@ public static class DependencyInjectionExtensions
         .AddScoped<IRetirarReservaInsumoUseCase, RetirarReservaInsumoUseCase>()
         .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
         .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
+        .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>()
         .AddScoped<IAtualizarColaboradorUseCase, AtualizarColaboradorUseCase>()
         .AddScoped<ICadastrarColaboradorUseCase, CadastrarColaboradorUseCase>()
         .AddScoped<IListarColaboradoresUseCase, ListarColaboradoresUseCase>()
