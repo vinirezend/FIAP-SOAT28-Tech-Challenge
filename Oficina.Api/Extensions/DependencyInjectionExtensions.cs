@@ -11,6 +11,8 @@ using Oficina.Application.UseCases.Colaboradores;
 using Oficina.Application.UseCases.Colaboradores.Interfaces;
 using Oficina.Application.UseCases.Veiculos;
 using Oficina.Application.UseCases.Veiculos.Interfaces;
+using Oficina.Application.UseCases.Servicos;
+using Oficina.Application.UseCases.Servicos.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
 using Oficina.Infrastructure.Repositories;
@@ -55,14 +57,20 @@ public static class DependencyInjectionExtensions
         .AddScoped<IRetirarReservaInsumoUseCase, RetirarReservaInsumoUseCase>()
         .AddScoped<IMontadorAcompanhamentoOrdemServico, MontadorAcompanhamentoOrdemServico>()
         .AddScoped<IObterAcompanhamentoOrdemServicoUseCase, ObterAcompanhamentoOrdemServicoUseCase>()
+        .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>()
         .AddScoped<IAtualizarColaboradorUseCase, AtualizarColaboradorUseCase>()
         .AddScoped<ICadastrarColaboradorUseCase, CadastrarColaboradorUseCase>()
         .AddScoped<IListarColaboradoresUseCase, ListarColaboradoresUseCase>()
         .AddScoped<IObterColaboradorPorIdUseCase, ObterColaboradorPorIdUseCase>()
-        .AddScoped<IRemoverColaboradorUseCase, RemoverColaboradorUseCase>();
+        .AddScoped<IRemoverColaboradorUseCase, RemoverColaboradorUseCase>()
+        .AddScoped<ICadastrarServicoUseCase, CadastrarServicoUseCase>()
+        .AddScoped<IAtualizarServicoUseCase, AtualizarServicoUseCase>()
+        .AddScoped<IObterServicoPorIdUseCase, ObterServicoPorIdUseCase>()
+        .AddScoped<IListarServicosUseCase, ListarServicosUseCase>()
+        .AddScoped<IPesquisarServicoUseCase, PesquisarServicoUseCase>()
+        .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IServicoService, ServicoService>()
         .AddScoped<IStatusService, StatusService>()
         .AddScoped<IOrdemServicoService, OrdemServicoService>()
         .AddScoped<IOrcamentoService, OrcamentoService>()
