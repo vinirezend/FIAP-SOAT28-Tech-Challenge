@@ -59,6 +59,7 @@ public static class DependencyInjectionExtensions
         .AddScoped<ICadastrarColaboradorUseCase, CadastrarColaboradorUseCase>()
         .AddScoped<IListarColaboradoresUseCase, ListarColaboradoresUseCase>()
         .AddScoped<IObterColaboradorPorIdUseCase, ObterColaboradorPorIdUseCase>()
+        .AddScoped<IEnviarAcompanhamentoOrdemServicoUseCase, EnviarAcompanhamentoOrdemServicoUseCase>()
         .AddScoped<IRemoverColaboradorUseCase, RemoverColaboradorUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
