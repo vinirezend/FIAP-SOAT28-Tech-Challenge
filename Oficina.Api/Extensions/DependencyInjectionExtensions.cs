@@ -9,6 +9,8 @@ using Oficina.Application.UseCases.Insumos;
 using Oficina.Application.UseCases.Insumos.Interfaces;
 using Oficina.Application.UseCases.Colaboradores;
 using Oficina.Application.UseCases.Colaboradores.Interfaces;
+using Oficina.Application.UseCases.Orcamentos;
+using Oficina.Application.UseCases.Orcamentos.Interfaces;
 using Oficina.Application.UseCases.StatusOS;
 using Oficina.Application.UseCases.StatusOS.Interfaces;
 using Oficina.Application.UseCases.Veiculos;
@@ -72,7 +74,13 @@ public static class DependencyInjectionExtensions
         .AddScoped<IPesquisarServicoUseCase, PesquisarServicoUseCase>()
         .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>()
         .AddScoped<IListarStatusUseCase, ListarStatusUseCase>()
-        .AddScoped<IObterStatusPorIdUseCase, ObterStatusPorIdUseCase>();
+        .AddScoped<IObterStatusPorIdUseCase, ObterStatusPorIdUseCase>()
+        .AddScoped<IColaboradorResponsavelOrcamento, ColaboradorResponsavelOrcamento>()
+        .AddScoped<IMontadorOrcamento, MontadorOrcamento>()
+        .AddScoped<IObterOrcamentoUseCase, ObterOrcamentoUseCase>()
+        .AddScoped<IEnviarOrcamentoUseCase, EnviarOrcamentoUseCase>()
+        .AddScoped<IAprovarOrcamentoUseCase, AprovarOrcamentoUseCase>()
+        .AddScoped<IRecusarOrcamentoUseCase, RecusarOrcamentoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
         .AddScoped<IOrdemServicoService, OrdemServicoService>()

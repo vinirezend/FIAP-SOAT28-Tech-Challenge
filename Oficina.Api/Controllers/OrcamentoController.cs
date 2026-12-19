@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 using Oficina.Api.DTO.Orcamento;
 using Oficina.Api.ErrorHandling;
 using Oficina.Api.Filters;
+using Oficina.Api.Presenters;
 using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Services;
 using Oficina.Application.Templates;
+using Oficina.Application.UseCases.Orcamentos.Interfaces;
 using Oficina.Domain.Enum;
 
 namespace Oficina.Api.Controllers;
@@ -17,16 +18,20 @@ namespace Oficina.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServicoService ordemServicoService) : ControllerBase
+public class OrcamentoController : ControllerBase
 {
     private const string osNaoEncontrada = "Ordem de serviço não encontrada.";
+
     /// <summary>
     /// Orçamento da OS com cliente, veículo, itens e total.
     /// </summary>
     [HttpGet("{idOs:int}")]
-    public async Task<Results<Ok<OrcamentoResponse>, NotFound<string>>> ObterAsync(int idOs, CancellationToken cancellationToken) =>
-        await orcamentoService.ObterAsync(idOs, cancellationToken) is { } orcamento
-            ? TypedResults.Ok(TransformaParaResponse(orcamento))
+    public async Task<Results<Ok<OrcamentoResponse>, NotFound<string>>> ObterAsync(
+        int idOs,
+        [FromServices] IObterOrcamentoUseCase obterOrcamentoUseCase,
+        CancellationToken cancellationToken) =>
+        await obterOrcamentoUseCase.ExecutarAsync(idOs, cancellationToken) is { } orcamento
+            ? TypedResults.Ok(OrcamentoPresenter.ParaResponse(orcamento))
             : TypedResults.NotFound(osNaoEncontrada);
 
     /// <summary>
@@ -34,8 +39,12 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
     /// O envio também acontece automaticamente quando a OS passa para Aguardando aprovação.
     /// </summary>
     [HttpPost("{idOs:int}/envio")]
-    public async Task<Results<Ok<LinkAssinadoDTO>, NotFound<string>>> EnviarAsync(int idOs, [FromQuery] int? minutosValidade, CancellationToken cancellationToken) =>
-        await orcamentoService.EnviarAsync(idOs, minutosValidade, cancellationToken) is { } link
+    public async Task<Results<Ok<LinkAssinadoDTO>, NotFound<string>>> EnviarAsync(
+        int idOs,
+        [FromQuery] int? minutosValidade,
+        [FromServices] IEnviarOrcamentoUseCase enviarOrcamentoUseCase,
+        CancellationToken cancellationToken) =>
+        await enviarOrcamentoUseCase.ExecutarAsync(idOs, minutosValidade, cancellationToken) is { } link
             ? TypedResults.Ok(link)
             : TypedResults.NotFound(osNaoEncontrada);
 
@@ -47,7 +56,8 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
     [HttpGet("{idOs:int}/aprovar")]
     [Produces("text/html")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public Task<ContentResult> ConfirmarAprovacaoAsync(int idOs, CancellationToken cancellationToken) => PaginaConfirmacaoAsync(idOs, aprovar: true, cancellationToken);
+    public Task<ContentResult> ConfirmarAprovacaoAsync(int idOs, [FromServices] IObterOrcamentoUseCase obterOrcamentoUseCase, CancellationToken cancellationToken) =>
+        PaginaConfirmacaoAsync(idOs, aprovar: true, obterOrcamentoUseCase, cancellationToken);
 
     /// <summary>
     /// Aberto pelo botão "Recusar" do e-mail: mostra a confirmação, que faz POST no mesmo link assinado.
@@ -57,7 +67,8 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
     [HttpGet("{idOs:int}/recusar")]
     [Produces("text/html")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public Task<ContentResult> ConfirmarRecusaAsync(int idOs, CancellationToken cancellationToken) => PaginaConfirmacaoAsync(idOs, aprovar: false, cancellationToken);
+    public Task<ContentResult> ConfirmarRecusaAsync(int idOs, [FromServices] IObterOrcamentoUseCase obterOrcamentoUseCase, CancellationToken cancellationToken) =>
+        PaginaConfirmacaoAsync(idOs, aprovar: false, obterOrcamentoUseCase, cancellationToken);
 
     /// <summary>
     /// Confirma a aprovação do orçamento pelo cliente (via link assinado) e libera a execução da OS.
@@ -67,11 +78,11 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
     [HttpPost("{idOs:int}/aprovar")]
     [Produces("text/html")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ContentResult> AprovarAsync(int idOs, CancellationToken cancellationToken)
+    public async Task<ContentResult> AprovarAsync(int idOs, [FromServices] IAprovarOrcamentoUseCase aprovarOrcamentoUseCase, CancellationToken cancellationToken)
     {
         try
         {
-            return await orcamentoService.AprovarAsync(idOs, cancellationToken) is null
+            return await aprovarOrcamentoUseCase.ExecutarAsync(idOs, cancellationToken) is null
                 ? PaginaNaoEncontrado()
                 : Pagina("Orçamento aprovado", $"Obrigado! A execução da ordem de serviço nº {idOs} será iniciada.");
         }
@@ -89,11 +100,11 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
     [HttpPost("{idOs:int}/recusar")]
     [Produces("text/html")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<ContentResult> RecusarAsync(int idOs, CancellationToken cancellationToken)
+    public async Task<ContentResult> RecusarAsync(int idOs, [FromServices] IRecusarOrcamentoUseCase recusarOrcamentoUseCase, CancellationToken cancellationToken)
     {
         try
         {
-            return await orcamentoService.RecusarAsync(idOs, cancellationToken) is null
+            return await recusarOrcamentoUseCase.ExecutarAsync(idOs, cancellationToken) is null
                 ? PaginaNaoEncontrado()
                 : Pagina("Orçamento recusado", $"A ordem de serviço nº {idOs} foi finalizada sem execução dos serviços.");
         }
@@ -103,18 +114,18 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
         }
     }
 
-    private async Task<ContentResult> PaginaConfirmacaoAsync(int idOs, bool aprovar, CancellationToken cancellationToken)
+    private async Task<ContentResult> PaginaConfirmacaoAsync(int idOs, bool aprovar, IObterOrcamentoUseCase obterOrcamentoUseCase, CancellationToken cancellationToken)
     {
-        var ordemServico = await ordemServicoService.ObterPorIdAsync(idOs, cancellationToken);
-        if (ordemServico is null)
+        var orcamento = await obterOrcamentoUseCase.ExecutarAsync(idOs, cancellationToken);
+        if (orcamento is null)
             return PaginaNaoEncontrado();
 
-        if (ordemServico.IdStatus != (int)StatusOs.AguardandoAprovacao)
+        if (orcamento.Status != StatusOs.AguardandoAprovacao)
             return Pagina("Orçamento já respondido", $"O orçamento da ordem de serviço nº {idOs} não está mais aguardando aprovação.");
 
         // POST para a mesma URL, mantendo expira/assinatura da query string
         var urlAcao = $"{Request.PathBase}{Request.Path}{Request.QueryString}";
-        return PaginaHtml.Criar(TemplatesOrcamento.GerarPaginaConfirmacao(idOs, aprovar, ordemServico.Valor, urlAcao));
+        return PaginaHtml.Criar(TemplatesOrcamento.GerarPaginaConfirmacao(idOs, aprovar, orcamento.ValorTotal, urlAcao));
     }
 
     private static ContentResult Pagina(string titulo, string mensagem, int statusCode = StatusCodes.Status200OK) =>
@@ -122,28 +133,4 @@ public class OrcamentoController(IOrcamentoService orcamentoService, IOrdemServi
 
     private static ContentResult PaginaNaoEncontrado() =>
         Pagina("Orçamento não encontrado", "Entre em contato com a oficina.", StatusCodes.Status404NotFound);
-
-    private static OrcamentoResponse TransformaParaResponse(OrcamentoDTO dto) => new()
-    {
-        IdOs = dto.IdOs,
-        IdStatus = dto.IdStatus,
-        Status = dto.Status,
-        ClienteNome = dto.ClienteNome,
-        ClienteEmail = dto.ClienteEmail,
-        Placa = dto.Placa,
-        Marca = dto.Marca,
-        Modelo = dto.Modelo,
-        Ano = dto.Ano,
-        Servicos = dto.Servicos.Select(TransformaParaResponse),
-        Insumos = dto.Insumos.Select(TransformaParaResponse),
-        ValorTotal = dto.ValorTotal
-    };
-
-    private static OrcamentoItemResponse TransformaParaResponse(OrcamentoItemDTO dto) => new()
-    {
-        Nome = dto.Nome,
-        Quantidade = dto.Quantidade,
-        ValorUnitario = dto.ValorUnitario,
-        ValorTotal = dto.ValorTotal
-    };
 }
