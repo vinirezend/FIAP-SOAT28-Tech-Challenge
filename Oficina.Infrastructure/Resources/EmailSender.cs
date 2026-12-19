@@ -1,4 +1,5 @@
-﻿using MailKit.Net.Smtp;
+﻿using MailKit;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -21,7 +22,7 @@ public class EmailSender(IOptions<EmailConfiguration> options) : IEmailSender
             using var client = new SmtpClient();
             await client.ConnectAsync(emailConfiguration.Host, emailConfiguration.Port, SecureSocketOptions.StartTls, cancellationToken);
             await client.AuthenticateAsync(emailConfiguration.User, emailConfiguration.Key, cancellationToken);
-            var response = await client.SendAsync(emailMontado, cancellationToken);
+            var response = await client.SendAsync(new SendRequest(emailMontado), cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
             Console.WriteLine($"Enviado! Resposta do servidor: {response}");
         }
