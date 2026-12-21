@@ -13,7 +13,7 @@ public sealed class EnviarAcompanhamentoOrdemServicoUseCase(
     IMontadorAcompanhamentoOrdemServico montador,
     INotificadorCliente notificadorCliente) : IEnviarAcompanhamentoOrdemServicoUseCase
 {
-    public async Task<LinkAssinadoDTO?> ExecutarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken = default)
+    public async Task<LinkAssinadoOutput?> ExecutarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken = default)
     {
         var acompanhamento = await montador.MontarAsync(idOs, cancellationToken);
         if (acompanhamento is null)

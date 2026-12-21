@@ -1,5 +1,6 @@
 using System.Globalization;
 using Oficina.Application.DTOs;
+using Oficina.Application.UseCases.Orcamentos.Dtos;
 
 namespace Oficina.Application.Templates;
 
@@ -17,18 +18,27 @@ public static class TemplatesOrcamento
     /// <summary>
     /// Linhas &lt;tr&gt; da tabela de itens do orçamento, com os valores já codificados.
     /// </summary>
+    // TODO: sobrecarga para o OrcamentoDTO antigo, usado só por OrcamentoService (Implementations/Services).
+    // Remover quando esse service for desativado (depende da migração de OrdemServicoService).
     public static string GerarLinhasItens(OrcamentoDTO orcamento) => string.Concat(
-        orcamento.Servicos.Select(item => GerarLinhaItem("Serviço", item))
-            .Concat(orcamento.Insumos.Select(item => GerarLinhaItem("Peça/Insumo", item))));
+        orcamento.Servicos.Select(item => GerarLinhaItem("Serviço", item.Nome, item.Quantidade, item.ValorUnitario, item.ValorTotal))
+            .Concat(orcamento.Insumos.Select(item => GerarLinhaItem("Peça/Insumo", item.Nome, item.Quantidade, item.ValorUnitario, item.ValorTotal))));
 
-    private static string GerarLinhaItem(string tipo, OrcamentoItemDTO item) =>
+    /// <summary>
+    /// Mesmas linhas, a partir do Output do caso de uso de Orçamento. Usada pelo NotificadorCliente.
+    /// </summary>
+    public static string GerarLinhasItens(OrcamentoOutput orcamento) => string.Concat(
+        orcamento.Servicos.Select(item => GerarLinhaItem("Serviço", item.Nome, item.Quantidade, item.ValorUnitario, item.ValorTotal))
+            .Concat(orcamento.Insumos.Select(item => GerarLinhaItem("Peça/Insumo", item.Nome, item.Quantidade, item.ValorUnitario, item.ValorTotal))));
+
+    private static string GerarLinhaItem(string tipo, string nome, int quantidade, decimal valorUnitario, decimal valorTotal) =>
         TemplateHtml.Renderizar(NomesTemplate.Orcamento.EmailItem, new Dictionary<string, string>
         {
             ["tipo"] = tipo,
-            ["descricao"] = item.Nome,
-            ["quantidade"] = item.Quantidade.ToString(PtBr),
-            ["valorUnitario"] = FormatarMoeda(item.ValorUnitario),
-            ["valorTotal"] = FormatarMoeda(item.ValorTotal)
+            ["descricao"] = nome,
+            ["quantidade"] = quantidade.ToString(PtBr),
+            ["valorUnitario"] = FormatarMoeda(valorUnitario),
+            ["valorTotal"] = FormatarMoeda(valorTotal)
         });
 
     /// <summary>

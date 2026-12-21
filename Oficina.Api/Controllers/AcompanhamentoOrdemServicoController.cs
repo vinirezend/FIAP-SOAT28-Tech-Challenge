@@ -37,7 +37,7 @@ public class AcompanhamentoOrdemServicoController : ControllerBase
     /// Envia ao cliente, por e-mail, um link assinado para acompanhar a OS sem login.
     /// </summary>
     [HttpPost("{idOs:int}/envio")]
-    public async Task<Results<Ok<LinkAssinadoDTO>, NotFound<string>>> EnviarAsync(
+    public async Task<Results<Ok<LinkAssinadoOutput>, NotFound<string>>> EnviarAsync(
         int idOs,
         [FromQuery] int? minutosValidade,
         [FromServices] IEnviarAcompanhamentoOrdemServicoUseCase enviarAcompanhamento,

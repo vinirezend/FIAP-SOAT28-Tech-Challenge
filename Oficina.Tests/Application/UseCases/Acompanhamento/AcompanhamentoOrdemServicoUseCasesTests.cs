@@ -55,7 +55,7 @@ public class AcompanhamentoOrdemServicoUseCasesTests
     public async Task Enviar_OsExistente_DeveNotificarOClienteERetornarOLink()
     {
         var acompanhamento = Acompanhamento();
-        var link = new LinkAssinadoDTO { Url = "https://api.oficina.test/link" };
+        var link = new LinkAssinadoOutput { Url = "https://api.oficina.test/link" };
         _montadorMock.Setup(m => m.MontarAsync(1, _ct)).ReturnsAsync(acompanhamento);
         _notificadorMock.Setup(n => n.EnviarAcompanhamentoAsync(acompanhamento, 120, _ct)).ReturnsAsync(link);
 

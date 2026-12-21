@@ -11,7 +11,7 @@ public class EnvioLinkAssinadoService(ILinkAssinadoGenerator linkAssinadoGenerat
     public const string PlaceholderLink = "link";
     public const string PlaceholderExpiraEm = "expiraEm";
 
-    public async Task<LinkAssinadoDTO> EnviarAsync(EnvioLinkAssinadoDTO envio, CancellationToken cancellationToken)
+    public async Task<LinkAssinadoOutput> EnviarAsync(EnvioLinkAssinadoDTO envio, CancellationToken cancellationToken)
     {
         var resultado = GerarLinks(envio);
 
@@ -36,7 +36,7 @@ public class EnvioLinkAssinadoService(ILinkAssinadoGenerator linkAssinadoGenerat
         return resultado;
     }
 
-    private LinkAssinadoDTO GerarLinks(EnvioLinkAssinadoDTO envio)
+    private LinkAssinadoOutput GerarLinks(EnvioLinkAssinadoDTO envio)
     {
         var principal = string.IsNullOrWhiteSpace(envio.Caminho)
             ? null
@@ -54,6 +54,6 @@ public class EnvioLinkAssinadoService(ILinkAssinadoGenerator linkAssinadoGenerat
         if (expiraEm is null)
             throw new InvalidOperationException("Informe o caminho de ao menos um link assinado.");
 
-        return new LinkAssinadoDTO { Url = principal?.Url ?? string.Empty, ExpiraEm = expiraEm.Value, Links = links };
+        return new LinkAssinadoOutput { Url = principal?.Url ?? string.Empty, ExpiraEm = expiraEm.Value, Links = links };
     }
 }

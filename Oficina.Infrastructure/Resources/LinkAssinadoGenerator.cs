@@ -21,7 +21,7 @@ public class LinkAssinadoGenerator(
 {
     private readonly LinkAssinadoConfiguration _configuration = options.Value;
 
-    public LinkAssinadoDTO Gerar(string caminho, int? minutosValidade = null)
+    public LinkAssinadoOutput Gerar(string caminho, int? minutosValidade = null)
     {
         var minutos = Math.Clamp(
             minutosValidade ?? _configuration.MinutosValidadePadrao,
@@ -32,7 +32,7 @@ public class LinkAssinadoGenerator(
         var caminhoNormalizado = Normalizar(caminho);
         var assinatura = Base64Url.EncodeToString(Assinar(caminhoNormalizado, expiraEm));
 
-        return new LinkAssinadoDTO
+        return new LinkAssinadoOutput
         {
             Url = $"{ObterUrlBase()}{caminhoNormalizado}" +
                   $"?{ParametrosLinkAssinado.Expira}={expiraEm}&{ParametrosLinkAssinado.Assinatura}={assinatura}",

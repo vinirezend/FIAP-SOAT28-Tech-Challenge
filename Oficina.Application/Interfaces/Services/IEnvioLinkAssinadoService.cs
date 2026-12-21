@@ -4,6 +4,6 @@ namespace Oficina.Application.Interfaces.Services
 {
     public interface IEnvioLinkAssinadoService
     {
-        Task<LinkAssinadoDTO> EnviarAsync(EnvioLinkAssinadoDTO envio, CancellationToken cancellationToken = default);
+        Task<LinkAssinadoOutput> EnviarAsync(EnvioLinkAssinadoDTO envio, CancellationToken cancellationToken = default);
     }
 }

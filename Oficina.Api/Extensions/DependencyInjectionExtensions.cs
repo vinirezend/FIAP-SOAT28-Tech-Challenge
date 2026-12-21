@@ -3,18 +3,26 @@ using Oficina.Application.Interfaces.Resources;
 using Oficina.Application.Interfaces.Services;
 using Oficina.Application.UseCases.Acompanhamento;
 using Oficina.Application.UseCases.Acompanhamento.Interfaces;
+using Oficina.Application.UseCases.Autenticacao;
+using Oficina.Application.UseCases.Autenticacao.Interfaces;
 using Oficina.Application.UseCases.Clientes;
 using Oficina.Application.UseCases.Clientes.Interfaces;
 using Oficina.Application.UseCases.Insumos;
 using Oficina.Application.UseCases.Insumos.Interfaces;
 using Oficina.Application.UseCases.Colaboradores;
 using Oficina.Application.UseCases.Colaboradores.Interfaces;
+using Oficina.Application.UseCases.Orcamentos;
+using Oficina.Application.UseCases.Orcamentos.Interfaces;
+using Oficina.Application.UseCases.OrdensServico;
+using Oficina.Application.UseCases.OrdensServico.Interfaces;
 using Oficina.Application.UseCases.StatusOS;
 using Oficina.Application.UseCases.StatusOS.Interfaces;
 using Oficina.Application.UseCases.Veiculos;
 using Oficina.Application.UseCases.Veiculos.Interfaces;
 using Oficina.Application.UseCases.Servicos;
 using Oficina.Application.UseCases.Servicos.Interfaces;
+using Oficina.Application.UseCases.Usuarios;
+using Oficina.Application.UseCases.Usuarios.Interfaces;
 using Oficina.Domain.Interfaces.Repositories;
 using Oficina.Infrastructure.Configurations;
 using Oficina.Infrastructure.Repositories;
@@ -72,11 +80,34 @@ public static class DependencyInjectionExtensions
         .AddScoped<IPesquisarServicoUseCase, PesquisarServicoUseCase>()
         .AddScoped<IRemoverServicoUseCase, RemoverServicoUseCase>()
         .AddScoped<IListarStatusUseCase, ListarStatusUseCase>()
-        .AddScoped<IObterStatusPorIdUseCase, ObterStatusPorIdUseCase>();
+        .AddScoped<IObterStatusPorIdUseCase, ObterStatusPorIdUseCase>()
+        .AddScoped<IColaboradorResponsavelOrcamento, ColaboradorResponsavelOrcamento>()
+        .AddScoped<IMontadorOrcamento, MontadorOrcamento>()
+        .AddScoped<IObterOrcamentoUseCase, ObterOrcamentoUseCase>()
+        .AddScoped<IEnviarOrcamentoUseCase, EnviarOrcamentoUseCase>()
+        .AddScoped<IAprovarOrcamentoUseCase, AprovarOrcamentoUseCase>()
+        .AddScoped<IRecusarOrcamentoUseCase, RecusarOrcamentoUseCase>()
+        .AddScoped<IAutenticarUsuarioUseCase, AutenticarUsuarioUseCase>()
+        .AddScoped<IObterUsuarioPorIdUseCase, ObterUsuarioPorIdUseCase>()
+        .AddScoped<IObterOrdemServicoPorIdUseCase, ObterOrdemServicoPorIdUseCase>()
+        .AddScoped<IListarOrdemServicoUseCase, ListarOrdemServicoUseCase>()
+        .AddScoped<IListarOrdemServicoPorVeiculoUseCase, ListarOrdemServicoPorVeiculoUseCase>()
+        .AddScoped<IObterHistoricoStatusOrdemServicoUseCase, ObterHistoricoStatusOrdemServicoUseCase>()
+        .AddScoped<IObterTempoMedioExecucaoUseCase, ObterTempoMedioExecucaoUseCase>()
+        .AddScoped<ICadastrarOrdemServicoUseCase, CadastrarOrdemServicoUseCase>()
+        .AddScoped<IAtualizarOrdemServicoUseCase, AtualizarOrdemServicoUseCase>()
+        .AddScoped<IAlterarStatusOrdemServicoUseCase, AlterarStatusOrdemServicoUseCase>()
+        .AddScoped<IRemoverOrdemServicoUseCase, RemoverOrdemServicoUseCase>()
+        .AddScoped<IListarServicosDaOrdemServicoUseCase, ListarServicosDaOrdemServicoUseCase>()
+        .AddScoped<IAdicionarServicoNaOrdemServicoUseCase, AdicionarServicoNaOrdemServicoUseCase>()
+        .AddScoped<IRemoverServicoDaOrdemServicoUseCase, RemoverServicoDaOrdemServicoUseCase>()
+        .AddScoped<IAlterarQuantidadeServicoDaOrdemServicoUseCase, AlterarQuantidadeServicoDaOrdemServicoUseCase>()
+        .AddScoped<IListarInsumosDaOrdemServicoUseCase, ListarInsumosDaOrdemServicoUseCase>()
+        .AddScoped<IAdicionarInsumoNaOrdemServicoUseCase, AdicionarInsumoNaOrdemServicoUseCase>()
+        .AddScoped<IRemoverInsumoDaOrdemServicoUseCase, RemoverInsumoDaOrdemServicoUseCase>()
+        .AddScoped<IAlterarQuantidadeInsumoDaOrdemServicoUseCase, AlterarQuantidadeInsumoDaOrdemServicoUseCase>();
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services) => services
-        .AddScoped<IOrdemServicoService, OrdemServicoService>()
-        .AddScoped<IOrcamentoService, OrcamentoService>()
         .AddScoped<IEnvioLinkAssinadoService, EnvioLinkAssinadoService>();
 
     public static IServiceCollection AddResources(this IServiceCollection services)

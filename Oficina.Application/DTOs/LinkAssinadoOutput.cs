@@ -1,15 +1,15 @@
 namespace Oficina.Application.DTOs;
 
-public class LinkAssinadoDTO
+public sealed record LinkAssinadoOutput
 {
     /// <summary>
     /// Link de EnvioLinkAssinadoDTO.Caminho; vazio quando só LinksAssinados é informado.
     /// </summary>
-    public string Url { get; set; }
-    public DateTimeOffset ExpiraEm { get; set; }
+    public string Url { get; init; } = string.Empty;
+    public DateTimeOffset ExpiraEm { get; init; }
 
     /// <summary>
     /// Links gerados a partir de EnvioLinkAssinadoDTO.LinksAssinados (placeholder → URL).
     /// </summary>
-    public IReadOnlyDictionary<string, string> Links { get; set; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> Links { get; init; } = new Dictionary<string, string>();
 }
