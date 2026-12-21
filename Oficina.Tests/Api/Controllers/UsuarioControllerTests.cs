@@ -1,49 +1,35 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Oficina.Api.Controllers;
 using Oficina.Api.DTO.Usuario;
-using Oficina.Domain.Interfaces.Repositories;
-using UsuarioEntity = Oficina.Domain.Entities.Usuario;
+using Oficina.Application.UseCases.Usuarios.Dtos;
+using Oficina.Application.UseCases.Usuarios.Interfaces;
 
 namespace Oficina.Tests.Api.Controllers
 {
     public class UsuarioControllerTests
     {
-        private readonly Mock<IUsuarioRepository> _usuarioRepository = new();
-        private readonly UsuarioController _sut;
-
-        public UsuarioControllerTests()
-        {
-            _sut = new UsuarioController(_usuarioRepository.Object);
-        }
-
-        // Se a entidade não tiver setters públicos / construtor sem parâmetros,
-        // adapte somente este helper.
-        private static UsuarioEntity CriarUsuario(int id, string login, bool ativo) => new()
-        {
-            IdUsuario = id,
-            Login = login,
-            Ativo = ativo
-        };
+        private readonly Mock<IObterUsuarioPorIdUseCase> _obterUsuarioPorIdMock = new();
+        private readonly UsuarioController _sut = new();
 
         [Fact]
         public async Task ObterAsync_UsuarioExiste_RetornaOkComUsuarioMapeado()
         {
             var token = new CancellationTokenSource().Token;
-            _usuarioRepository
-                .Setup(r => r.ObterAsync(10, token))
-                .ReturnsAsync(CriarUsuario(10, "joao.silva", ativo: true));
+            _obterUsuarioPorIdMock
+                .Setup(u => u.ExecutarAsync(10, token))
+                .ReturnsAsync(new UsuarioOutput(10, "joao.silva", true));
 
-            var resultado = await _sut.ObterAsync(10, token);
+            var resultado = await _sut.ObterAsync(10, _obterUsuarioPorIdMock.Object, token);
 
             var ok = Assert.IsType<Ok<UsuarioResponse>>(resultado.Result);
             Assert.Equal(10, ok.Value!.IdUsuario);
             Assert.Equal("joao.silva", ok.Value.Login);
             Assert.True(ok.Value.Ativo);
-            _usuarioRepository.Verify(r => r.ObterAsync(10, token), Times.Once);
+            _obterUsuarioPorIdMock.Verify(u => u.ExecutarAsync(10, token), Times.Once);
         }
 
         [Theory]
@@ -51,11 +37,11 @@ namespace Oficina.Tests.Api.Controllers
         [InlineData(false)]
         public async Task ObterAsync_UsuarioExiste_PreservaFlagAtivo(bool ativo)
         {
-            _usuarioRepository
-                .Setup(r => r.ObterAsync(5, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(CriarUsuario(5, "maria", ativo));
+            _obterUsuarioPorIdMock
+                .Setup(u => u.ExecutarAsync(5, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UsuarioOutput(5, "maria", ativo));
 
-            var resultado = await _sut.ObterAsync(5, CancellationToken.None);
+            var resultado = await _sut.ObterAsync(5, _obterUsuarioPorIdMock.Object, CancellationToken.None);
 
             var ok = Assert.IsType<Ok<UsuarioResponse>>(resultado.Result);
             Assert.Equal(ativo, ok.Value!.Ativo);
@@ -64,11 +50,11 @@ namespace Oficina.Tests.Api.Controllers
         [Fact]
         public async Task ObterAsync_UsuarioNaoExiste_RetornaNotFound()
         {
-            _usuarioRepository
-                .Setup(r => r.ObterAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync((UsuarioEntity?)null);
+            _obterUsuarioPorIdMock
+                .Setup(u => u.ExecutarAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((UsuarioOutput?)null);
 
-            var resultado = await _sut.ObterAsync(999, CancellationToken.None);
+            var resultado = await _sut.ObterAsync(999, _obterUsuarioPorIdMock.Object, CancellationToken.None);
 
             Assert.IsType<NotFound>(resultado.Result);
         }
