@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Oficina.Api.DTO.Usuario;
-using Oficina.Domain.Interfaces.Repositories;
+using Oficina.Api.Presenters;
+using Oficina.Application.UseCases.Usuarios.Interfaces;
 
 namespace Oficina.Api.Controllers;
 
@@ -12,14 +13,17 @@ namespace Oficina.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]
-public class UsuarioController(IUsuarioRepository usuarioRepository) : ControllerBase
+public class UsuarioController : ControllerBase
 {
     /// <summary>
     /// Obtém um usuário pelo id.
     /// </summary>
     [HttpGet("{id:int}")]
-    public async Task<Results<Ok<UsuarioResponse>, NotFound>> ObterAsync(int id, CancellationToken cancellationToken) =>
-        await usuarioRepository.ObterAsync(id, cancellationToken) is { } usuario
-            ? TypedResults.Ok(new UsuarioResponse { IdUsuario = usuario.IdUsuario, Login = usuario.Login, Ativo = usuario.Ativo })
+    public async Task<Results<Ok<UsuarioResponse>, NotFound>> ObterAsync(
+        int id,
+        [FromServices] IObterUsuarioPorIdUseCase obterUsuarioPorIdUseCase,
+        CancellationToken cancellationToken) =>
+        await obterUsuarioPorIdUseCase.ExecutarAsync(id, cancellationToken) is { } usuario
+            ? TypedResults.Ok(UsuarioPresenter.ParaResponse(usuario))
             : TypedResults.NotFound();
 }

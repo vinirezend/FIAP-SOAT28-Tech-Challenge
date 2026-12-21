@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Oficina.Api.DTO.Login;
 using Oficina.Api.Extensions;
-using Oficina.Application.DTOs;
-using Oficina.Application.Interfaces.Resources;
+using Oficina.Application.UseCases.Autenticacao.Dtos;
+using Oficina.Application.UseCases.Autenticacao.Interfaces;
 
 namespace Oficina.Api.Controllers;
 
@@ -11,7 +12,7 @@ namespace Oficina.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public class LoginController(ITokenGenerator tokenService) : ControllerBase
+public class LoginController : ControllerBase
 {
     /// <summary>
     /// Valida login e senha e retorna o token JWT para usar no header Authorization (Bearer).
@@ -25,8 +26,11 @@ public class LoginController(ITokenGenerator tokenService) : ControllerBase
     [ProducesResponseType<string>(StatusCodes.Status200OK, "text/plain")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, "application/problem+json")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests, "application/problem+json")]
-    public async Task<ActionResult<string>> SignIn(UsuarioCredenciaisDTO usuarioCredenciais, CancellationToken cancellationToken) =>
-        await tokenService.ValidarCredenciais(usuarioCredenciais, cancellationToken) is { } token
-            ? Ok(token.Token)
+    public async Task<ActionResult<string>> SignIn(
+        LoginRequest request,
+        [FromServices] IAutenticarUsuarioUseCase autenticarUsuarioUseCase,
+        CancellationToken cancellationToken) =>
+        await autenticarUsuarioUseCase.ExecutarAsync(new AutenticarUsuarioInput(request.Login, request.Senha), cancellationToken) is { } token
+            ? Ok(token)
             : Problem("Login ou senha incorretos.", statusCode: StatusCodes.Status401Unauthorized);
 }
