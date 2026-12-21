@@ -1,16 +1,18 @@
 # Migração para Clean Architecture (use cases)
 
-Guia de referência da migração dos *services* da `Oficina.Application` para **casos de uso** no estilo Clean Architecture. Use este documento para:
+Guia de referência da migração dos *services* da `Oficina.Application` para **casos de uso** no estilo Clean Architecture. A migração está **completa** (ver seção 9) — não há mais nenhum `IXxxService` fazendo o papel de controller/regra de negócio. Use este documento para:
 
 - entender como uma requisição atravessa as camadas e por que o código está organizado assim;
-- migrar os services que ainda estão no formato antigo, seguindo o mesmo padrão.
+- servir de molde ao criar um módulo novo (o padrão aqui descrito é o que se espera de qualquer feature nova).
 
-**Módulos já migrados (use como exemplo):**
+**Módulos de referência (use como exemplo):**
 
 | Módulo | Por que olhar | Onde |
 |---|---|---|
 | Cliente | CRUD simples: o molde para Veículo, Serviço, Insumo, Colaborador e Status | `Oficina.Application/UseCases/Clientes` |
 | Acompanhamento da OS | Orquestração: dois use cases que compartilham código, porta para envio de e-mail, regra no Domain | `Oficina.Application/UseCases/Acompanhamento` |
+| Orçamento | Porta técnica reaproveitada por dois módulos (`INotificadorCliente`), dois componentes compartilhados (`MontadorOrcamento`, `ColaboradorResponsavelOrcamento`) | `Oficina.Application/UseCases/Orcamentos` |
+| Ordem de Serviço | O mais complexo: 17 ações, sub-recursos (serviços/insumos da OS), e um use case (`AlterarStatusOrdemServicoUseCase`) que integra com outro módulo (Orçamento) só via portas, sem chamar use case de use case | `Oficina.Application/UseCases/OrdensServico` |
 
 ---
 
@@ -139,7 +141,7 @@ Consultas simples (por id, por documento) recebem o valor direto (`int`, `string
 
 ## 5. Passo a passo para migrar um service
 
-Use o módulo **Cliente** como molde. Para serviços com orquestração, veja **Acompanhamento**.
+Use o módulo **Cliente** como molde. Para serviços com orquestração, veja **Acompanhamento**; para portas técnicas reaproveitadas entre módulos e sub-recursos, veja **Orçamento** e **Ordem de Serviço**.
 
 1. **Liste as ações** do `I<X>Service`. Cada método público vira um use case. Métodos que só existem para serem usados por outros métodos viram um componente compartilhado ou vão para a entidade.
 2. **Crie os Dtos** em `UseCases/<Feature>/Dtos`: um `Input` por comando e um `Output` só com dados, com um `static De(Entidade)` quando o mapeamento for direto.
@@ -229,10 +231,10 @@ Itens identificados na avaliação da arquitetura e ainda não resolvidos. Consi
 | Pendência | Situação atual | Direção |
 |---|---|---|
 | Exceções genéricas | Regras lançam `InvalidOperationException`/`ArgumentException`, e o `GlobalExceptionHandler` converte qualquer uma delas em 400 com a mensagem original | Criar `DomainException` e `BusinessException`/`NaoEncontradoException` e mapear só essas |
-| `Templates` na Application | Os use cases já não dependem deles, mas a pasta continua no projeto, porque o Orçamento ainda a usa | Mover para Infra/Api ao migrar o Orçamento |
-| `EnvioLinkAssinadoService` | Continua na Application e é usado pelo `NotificadorCliente` e pelo `OrcamentoService` | Ao migrar o Orçamento, adicionar `EnviarOrcamentoAsync` ao `INotificadorCliente` e mover o service para a Infra |
-| Rota escrita à mão na Infra | `NotificadorCliente` repete `/api/acompanhamento-ordem-servico/{id}/cliente` | A rota deve vir da Api (constante compartilhada ou `LinkGenerator`) |
-| Nomes de DTO | Coexistem `Api/DTO`, `Application/DTOs` e `UseCases/*/Dtos`, e o envio retorna `LinkAssinadoDTO` | Padronizar e criar `LinkAssinadoOutput` |
+| `Templates` na Application | Nenhum use case depende deles. A pasta continua no projeto porque `NotificadorCliente` (Infra) ainda a usa — e isso é esperado, Infra pode depender de Application | Mover para Infra é opcional agora; não há mais nada forçando isso |
+| `EnvioLinkAssinadoService` | ✅ Resolvido: `INotificadorCliente` ganhou `EnviarOrcamentoAsync`, implementado em `NotificadorCliente`. O service em si continua na Application — é um port técnico (gera link + envia e-mail) legitimamente usado só pela Infra (`NotificadorCliente`) agora que `OrcamentoService` foi removido | Mover pra Infra é um reposicionamento opcional, não uma remoção |
+| Rota escrita à mão na Infra | `NotificadorCliente` repete `/api/acompanhamento-ordem-servico/{id}/cliente` e, agora também, `/api/orcamento/{id}/aprovar\|recusar` | A rota deve vir da Api (constante compartilhada ou `LinkGenerator`) |
+| Nomes de DTO | ✅ Resolvido: `LinkAssinadoDTO` virou `LinkAssinadoOutput` (`sealed record`, `init`), usado por `INotificadorCliente`, `IEnviarAcompanhamentoOrdemServicoUseCase` e `IEnviarOrcamentoUseCase`. Ainda coexistem `Api/DTO`, `Application/DTOs` (DTOs técnicos compartilhados, como `EnvioLinkAssinadoDTO`/`EmailDTO`) e `UseCases/*/Dtos` — isso é esperado, cada pasta tem um papel diferente | — |
 | Namespaces dos testes | Os testes de Cliente usam `Oficina.Application.Tests...`, e os de Acompanhamento usam `Oficina.Tests...` | Seguir a pasta: `Oficina.Tests.Application.UseCases.<Feature>` |
 | Interfaces de repositório no Domain | No livro, o gateway pertence à camada de use case | Opcional. A dependência já aponta para dentro |
 
@@ -242,8 +244,9 @@ Itens identificados na avaliação da arquitetura e ainda não resolvidos. Consi
 |---|---|
 | `ClienteService` | ✅ Migrado |
 | `AcompanhamentoOrdemServicoService` | ✅ Migrado |
-| `VeiculoService`, `ServicoService`, `InsumoService`, `ColaboradorService`, `StatusService` | ⏳ Pendente. Seguem o molde de Cliente |
-| `OrcamentoService`, `EnvioLinkAssinadoService` | ⏳ Pendente. Migrar juntos (veja as pendências) |
-| `OrdemServicoService` | ⏳ Pendente. É o maior; migrar por último |
-| Autenticação (`TokenGenerator.ValidarCredenciais`) | ⏳ Pendente. A regra de login deve virar `AutenticarUsuarioUseCase` |
-| `UsuarioController` → `IUsuarioRepository` | ⏳ Pendente. O controller acessa o repositório direto |
+| `VeiculoService`, `ServicoService`, `InsumoService`, `ColaboradorService`, `StatusService` | ✅ Migrados |
+| `OrcamentoController`/casos de uso de Orçamento | ✅ Migrado (`UseCases/Orcamentos`, com `MontadorOrcamento` e `ColaboradorResponsavelOrcamento` como componentes compartilhados) |
+| `OrcamentoService` (antigo) | ✅ Removido — `IOrcamentoService`/`OrcamentoService` não existem mais |
+| `OrdemServicoController`/casos de uso de Ordem de Serviço | ✅ Migrado (`UseCases/OrdensServico` — nome no plural pra não colidir com a entidade `OrdemServico`). `AlterarStatusOrdemServicoUseCase` dispara o e-mail automático do orçamento via `IMontadorOrcamento`/`INotificadorCliente` direto, sem depender de nenhum service antigo. `IOrdemServicoService`/`OrdemServicoService` removidos. Testes unitários dos 17 use cases e do controller, completos |
+| Autenticação (`TokenGenerator.ValidarCredenciais`) | ✅ Migrado para `AutenticarUsuarioUseCase`. `ITokenGenerator` ficou só com `GerarTokenAcesso` (assinar o JWT); `TokenDTO`/`UsuarioCredenciaisDTO` removidos |
+| `UsuarioController` → `IUsuarioRepository` | ✅ Migrado para `ObterUsuarioPorIdUseCase` |
