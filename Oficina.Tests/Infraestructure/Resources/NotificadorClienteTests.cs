@@ -20,7 +20,7 @@ public class NotificadorClienteTests
         _envioLinkAssinadoServiceMock
             .Setup(s => s.EnviarAsync(It.IsAny<EnvioLinkAssinadoDTO>(), It.IsAny<CancellationToken>()))
             .Callback<EnvioLinkAssinadoDTO, CancellationToken>((envio, _) => _envio = envio)
-            .ReturnsAsync(new LinkAssinadoDTO { Url = "https://api.oficina.test/api/acompanhamento-ordem-servico/1/cliente?expira=1&assinatura=abc" });
+            .ReturnsAsync(new LinkAssinadoOutput { Url = "https://api.oficina.test/api/acompanhamento-ordem-servico/1/cliente?expira=1&assinatura=abc" });
 
         _sut = new NotificadorCliente(_envioLinkAssinadoServiceMock.Object);
     }

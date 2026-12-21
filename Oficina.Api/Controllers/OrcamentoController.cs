@@ -39,7 +39,7 @@ public class OrcamentoController : ControllerBase
     /// O envio também acontece automaticamente quando a OS passa para Aguardando aprovação.
     /// </summary>
     [HttpPost("{idOs:int}/envio")]
-    public async Task<Results<Ok<LinkAssinadoDTO>, NotFound<string>>> EnviarAsync(
+    public async Task<Results<Ok<LinkAssinadoOutput>, NotFound<string>>> EnviarAsync(
         int idOs,
         [FromQuery] int? minutosValidade,
         [FromServices] IEnviarOrcamentoUseCase enviarOrcamentoUseCase,

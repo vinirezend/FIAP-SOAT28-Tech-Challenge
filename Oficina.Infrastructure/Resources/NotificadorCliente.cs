@@ -16,7 +16,7 @@ public sealed class NotificadorCliente(IEnvioLinkAssinadoService envioLinkAssina
     public static string CaminhoAprovarOrcamento(int idOs) => $"/api/orcamento/{idOs}/aprovar";
     public static string CaminhoRecusarOrcamento(int idOs) => $"/api/orcamento/{idOs}/recusar";
 
-    public Task<LinkAssinadoDTO> EnviarAcompanhamentoAsync(AcompanhamentoOrdemServicoOutput acompanhamento, int? minutosValidade, CancellationToken cancellationToken = default) =>
+    public Task<LinkAssinadoOutput> EnviarAcompanhamentoAsync(AcompanhamentoOrdemServicoOutput acompanhamento, int? minutosValidade, CancellationToken cancellationToken = default) =>
         envioLinkAssinadoService.EnviarAsync(new EnvioLinkAssinadoDTO
         {
             Caminho = CaminhoAcompanhamento(acompanhamento.IdOs),
@@ -35,7 +35,7 @@ public sealed class NotificadorCliente(IEnvioLinkAssinadoService envioLinkAssina
             MinutosValidade = minutosValidade
         }, cancellationToken);
 
-    public Task<LinkAssinadoDTO> EnviarOrcamentoAsync(OrcamentoOutput orcamento, int? minutosValidade, CancellationToken cancellationToken = default) =>
+    public Task<LinkAssinadoOutput> EnviarOrcamentoAsync(OrcamentoOutput orcamento, int? minutosValidade, CancellationToken cancellationToken = default) =>
         envioLinkAssinadoService.EnviarAsync(new EnvioLinkAssinadoDTO
         {
             EmailDestinatario = orcamento.ClienteEmail,

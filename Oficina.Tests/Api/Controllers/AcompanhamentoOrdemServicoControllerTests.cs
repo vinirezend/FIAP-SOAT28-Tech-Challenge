@@ -124,19 +124,19 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task EnviarAsync_Existente_DeveRetornarOkComLink()
         {
-            var link = new LinkAssinadoDTO();
+            var link = new LinkAssinadoOutput();
             _enviarMock.Setup(s => s.ExecutarAsync(10, 60, _ct)).ReturnsAsync(link);
 
             var result = await _sut.EnviarAsync(10, 60, _enviarMock.Object, _ct);
 
-            var ok = Assert.IsType<Ok<LinkAssinadoDTO>>(result.Result);
+            var ok = Assert.IsType<Ok<LinkAssinadoOutput>>(result.Result);
             Assert.Same(link, ok.Value);
         }
 
         [Fact]
         public async Task EnviarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoDTO?)null);
+            _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoOutput?)null);
 
             var result = await _sut.EnviarAsync(99, null, _enviarMock.Object, _ct);
 

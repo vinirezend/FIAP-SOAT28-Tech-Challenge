@@ -7,7 +7,7 @@ namespace Oficina.Application.UseCases.Orcamentos;
 
 public sealed class EnviarOrcamentoUseCase(IMontadorOrcamento montador, INotificadorCliente notificadorCliente) : IEnviarOrcamentoUseCase
 {
-    public async Task<LinkAssinadoDTO?> ExecutarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken = default)
+    public async Task<LinkAssinadoOutput?> ExecutarAsync(int idOs, int? minutosValidade, CancellationToken cancellationToken = default)
     {
         var orcamento = await montador.MontarAsync(idOs, cancellationToken);
         if (orcamento is null)

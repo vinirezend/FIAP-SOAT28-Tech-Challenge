@@ -65,7 +65,7 @@ public class OrcamentoUseCasesTests
     public async Task Enviar_AguardandoAprovacao_DeveNotificarOClienteERetornarOLink()
     {
         var orcamento = CriarOrcamento();
-        var link = new LinkAssinadoDTO { Url = "https://api.oficina.test/api/orcamento/1/aprovar" };
+        var link = new LinkAssinadoOutput { Url = "https://api.oficina.test/api/orcamento/1/aprovar" };
         _montadorMock.Setup(m => m.MontarAsync(1, _ct)).ReturnsAsync(orcamento);
         _notificadorMock.Setup(n => n.EnviarOrcamentoAsync(orcamento, 60, _ct)).ReturnsAsync(link);
 

@@ -13,7 +13,7 @@ public class EnvioLinkAssinadoServiceTests
     private readonly Mock<ILinkAssinadoGenerator> _linkAssinadoGeneratorMock = new();
     private readonly Mock<IEmailSender> _emailSenderMock = new();
     private readonly EnvioLinkAssinadoService _service;
-    private readonly LinkAssinadoDTO _link = new()
+    private readonly LinkAssinadoOutput _link = new()
     {
         Url = "https://api.oficina.test/api/acompanhamento-ordem-servico/1/cliente?expira=1&assinatura=abc",
         ExpiraEm = new DateTimeOffset(2026, 1, 1, 15, 0, 0, TimeSpan.Zero)
@@ -98,10 +98,10 @@ public class EnvioLinkAssinadoServiceTests
         // Arrange
         _linkAssinadoGeneratorMock
             .Setup(g => g.Gerar("/api/orcamento/1/aprovar", 30))
-            .Returns(new LinkAssinadoDTO { Url = "https://api.test/aprovar?a=1&b=2", ExpiraEm = _link.ExpiraEm });
+            .Returns(new LinkAssinadoOutput { Url = "https://api.test/aprovar?a=1&b=2", ExpiraEm = _link.ExpiraEm });
         _linkAssinadoGeneratorMock
             .Setup(g => g.Gerar("/api/orcamento/1/recusar", 30))
-            .Returns(new LinkAssinadoDTO { Url = "https://api.test/recusar", ExpiraEm = _link.ExpiraEm });
+            .Returns(new LinkAssinadoOutput { Url = "https://api.test/recusar", ExpiraEm = _link.ExpiraEm });
 
         var envio = new EnvioLinkAssinadoDTO
         {

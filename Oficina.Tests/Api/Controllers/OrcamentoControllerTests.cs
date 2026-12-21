@@ -106,30 +106,30 @@ namespace Oficina.Api.Tests.Controllers
         [Fact]
         public async Task EnviarAsync_Existente_DeveRetornarOkComLink()
         {
-            var link = new LinkAssinadoDTO();
+            var link = new LinkAssinadoOutput();
             _enviarMock.Setup(s => s.ExecutarAsync(10, 30, _ct)).ReturnsAsync(link);
 
             var result = await _sut.EnviarAsync(10, 30, _enviarMock.Object, _ct);
 
-            var ok = Assert.IsType<Ok<LinkAssinadoDTO>>(result.Result);
+            var ok = Assert.IsType<Ok<LinkAssinadoOutput>>(result.Result);
             Assert.Same(link, ok.Value);
         }
 
         [Fact]
         public async Task EnviarAsync_SemMinutosValidade_DeveRepassarNulo()
         {
-            _enviarMock.Setup(s => s.ExecutarAsync(10, null, _ct)).ReturnsAsync(new LinkAssinadoDTO());
+            _enviarMock.Setup(s => s.ExecutarAsync(10, null, _ct)).ReturnsAsync(new LinkAssinadoOutput());
 
             var result = await _sut.EnviarAsync(10, null, _enviarMock.Object, _ct);
 
-            Assert.IsType<Ok<LinkAssinadoDTO>>(result.Result);
+            Assert.IsType<Ok<LinkAssinadoOutput>>(result.Result);
             _enviarMock.Verify(s => s.ExecutarAsync(10, null, _ct), Times.Once);
         }
 
         [Fact]
         public async Task EnviarAsync_Inexistente_DeveRetornarNotFound()
         {
-            _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoDTO?)null);
+            _enviarMock.Setup(s => s.ExecutarAsync(99, null, _ct)).ReturnsAsync((LinkAssinadoOutput?)null);
 
             var result = await _sut.EnviarAsync(99, null, _enviarMock.Object, _ct);
 
