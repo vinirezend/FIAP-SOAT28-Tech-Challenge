@@ -10,7 +10,7 @@ namespace Oficina.IntegrationTests.Infrastructure;
 /// </summary>
 public sealed class PostgresDatabase : IAsyncDisposable
 {
-    private const string Image = "postgres:17-alpine";
+    private const string Image = "postgres:19-alpine";
     private const string InitScriptsFolder = "database/init";
 
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
